@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Printer, Download, Copy, Plus, Trash2, ExternalLink, Banknote, Smartphone } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import toast from 'react-hot-toast'
 import Layout from '../components/Layout.jsx'
 import { getEvent, listGifts, addGift, removeGift } from '../lib/store.js'
@@ -8,33 +8,47 @@ import { EVENT_TYPES } from '../lib/eventTypes.js'
 import { baht, thaiDate, thaiTime, downloadCsv } from '../lib/format.js'
 import NotFound from './NotFound.jsx'
 
+const FILTERS = [['all', 'ทั้งหมด'], ['transfer', 'โอน'], ['cash', 'ซองกระดาษ']]
+const TAGS = {
+  transfer: { label: 'โอน', cls: 'bg-sage-soft text-sage-dark', dot: 'bg-sage-dark' },
+  cash: { label: 'จดเอง', cls: 'bg-[#F5EBD3] text-[#8A6A2E]', dot: 'bg-[#8A6A2E]' },
+}
+
 export default function HostDashboard() {
   const { slug } = useParams()
   const event = getEvent(slug)
   const [gifts, setGifts] = useState(() => listGifts(slug))
   const [q, setQ] = useState('')
+  const [filter, setFilter] = useState('all')
   const [cash, setCash] = useState({ name: '', amount: '' })
+  const [newId, setNewId] = useState(null)
 
   if (!event) return <NotFound />
   const t = EVENT_TYPES[event.type] || EVENT_TYPES.other
   const guestUrl = `${window.location.origin}/e/${event.slug}`
   const total = gifts.reduce((s, g) => s + g.amount, 0)
   const transfer = gifts.filter((g) => g.method === 'transfer').reduce((s, g) => s + g.amount, 0)
-  const shown = gifts.filter((g) => g.name.toLowerCase().includes(q.toLowerCase()))
+  const cashSum = total - transfer
+  const pct = total ? Math.round((transfer / total) * 100) : 0
+  const shown = gifts
+    .filter((g) => filter === 'all' || g.method === filter)
+    .filter((g) => g.name.toLowerCase().includes(q.trim().toLowerCase()))
 
   function addCash(e) {
     e.preventDefault()
     const amount = Number(cash.amount)
     if (!cash.name.trim() || !(amount > 0)) return toast.error('ใส่ชื่อและจำนวนเงิน')
-    addGift(slug, { name: cash.name.trim(), amount, message: '', method: 'cash' })
+    const row = addGift(slug, { name: cash.name.trim(), amount, message: '', method: 'cash' })
     setGifts(listGifts(slug))
     setCash({ name: '', amount: '' })
-    toast.success('บันทึกซองกระดาษแล้ว')
+    setNewId(row.id)
+    if (filter === 'transfer') setFilter('all')
+    toast.success('บันทึกลงสมุดซองแล้ว')
   }
 
-  function del(id) {
-    if (!confirm('ลบรายการนี้?')) return
-    removeGift(id)
+  function del(g) {
+    if (!confirm(`ลบ "${g.name}" ออกจากสมุดซอง?`)) return
+    removeGift(g.id)
     setGifts(listGifts(slug))
   }
 
@@ -45,82 +59,153 @@ export default function HostDashboard() {
     ])
   }
 
+  function copy() {
+    navigator.clipboard.writeText(guestUrl)
+    toast.success('คัดลอกลิงก์แล้ว')
+  }
+
   return (
-    <Layout wide>
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <span className={`rounded-full border px-2 py-0.5 text-xs ${t.soft}`}>{t.short}</span>
-            <h1 className="mt-1 text-2xl font-bold">{event.title}</h1>
-            <p className="text-stone-500">{thaiDate(event.date)}{event.venue ? ` · ${event.venue}` : ''}</p>
+    <Layout>
+      <div className="mx-auto max-w-[1280px] px-[max(5vw,16px)] pb-14 pt-9">
+        <section className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+          <div className="min-w-0 flex-[1_1_420px]">
+            <p className="text-[15px] text-muted">{t.ribbon} · {thaiDate(event.date)}{event.venue ? ` · ${event.venue}` : ''}</p>
+            <h1 className="mt-1.5 font-display text-[clamp(32px,4vw,44px)] font-normal leading-tight">{event.title}</h1>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to={`/host/events/${slug}/sign`} className="btn-primary"><Printer className="h-5 w-5" /> ป้าย QR</Link>
-            <button className="btn-ghost" onClick={exportCsv}><Download className="h-5 w-5" /> Excel</button>
+          <div className="flex flex-wrap gap-2.5">
+            <Link to={`/host/events/${slug}/sign`} className="btn-primary no-underline">
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="5" height="5" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="11" y="2" width="5" height="5" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="2" y="11" width="5" height="5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M11 11h2v2h-2zM14 14h2v2h-2z" fill="currentColor" /></svg>
+              ป้าย QR และธีม
+            </Link>
+            <button className="btn-ghost" onClick={exportCsv}>ส่งออก Excel</button>
+            <button className="btn-ghost" onClick={() => toast('การส่งคำขอบคุณจะมาพร้อม LINE Login')}>ส่งคำขอบคุณ</button>
           </div>
-        </div>
+        </section>
 
-        <div className="mb-6 grid gap-4 sm:grid-cols-3">
-          <Stat label="ยอดรวม" value={baht(total)} big />
-          <Stat label="จำนวนซอง" value={`${gifts.length} ซอง`} />
-          <Stat label="โอน / ซองกระดาษ" value={`${baht(transfer)} / ${baht(total - transfer)}`} />
-        </div>
-
-        <div className="card mb-6 flex flex-wrap items-center gap-3 p-4">
-          <span className="text-sm text-stone-500">ลิงก์สำหรับแขก</span>
-          <code className="flex-1 truncate rounded-lg bg-stone-100 px-3 py-2 text-sm">{guestUrl}</code>
-          <button className="btn-ghost py-2" onClick={() => { navigator.clipboard.writeText(guestUrl); toast.success('คัดลอกแล้ว') }}>
-            <Copy className="h-4 w-4" /> คัดลอก
-          </button>
-          <a className="btn-ghost py-2" href={`/e/${slug}`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> เปิด</a>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-3">
-          <section className="card p-0 lg:col-span-2">
-            <div className="flex items-center justify-between border-b border-stone-200 p-4">
-              <h2 className="font-semibold">รายชื่อ</h2>
-              <input className="input max-w-xs py-2 text-base" placeholder="ค้นหาชื่อ" value={q} onChange={(e) => setQ(e.target.value)} />
+        <section className="mt-7 flex flex-wrap gap-6">
+          <div className="relative min-w-0 flex-[2_1_440px] overflow-hidden rounded-[20px] bg-clay px-7 py-6 text-surface">
+            <svg aria-hidden="true" viewBox="0 0 300 160" width="300" height="160" className="absolute -right-5 -top-2.5 opacity-20">
+              <path d="M0 0 L150 110 L300 0" fill="none" stroke="#FFFDF8" strokeWidth="3" />
+              <path d="M20 4 L150 98 L280 4" fill="none" stroke="#F3E3B8" strokeWidth="2" strokeDasharray="1 7" strokeLinecap="round" />
+            </svg>
+            <div className="text-[15px] opacity-90">ยอดรวมในสมุดซอง</div>
+            <div className="font-display text-[clamp(40px,5vw,56px)] leading-tight">{baht(total)}</div>
+            <div className="mt-1.5 text-[15px] opacity-90">เข้าพร้อมเพย์ของคุณโดยตรง ไม่หักค่าธรรมเนียม</div>
+          </div>
+          <div className="card min-w-0 flex-[1_1_220px] p-6">
+            <div className="text-[15px] text-muted">จำนวนซอง</div>
+            <div className="font-display text-[40px] leading-snug">{gifts.length}</div>
+            <div className="text-sm text-muted">โอน {gifts.filter((g) => g.method === 'transfer').length} · ซองกระดาษ {gifts.filter((g) => g.method === 'cash').length}</div>
+          </div>
+          <div className="card min-w-0 flex-[1_1_220px] p-6">
+            <div className="text-[15px] text-muted">โอน / ซองกระดาษ</div>
+            <div className="mt-2.5 flex h-3 overflow-hidden rounded-md bg-sand" role="img" aria-label={`โอน ${pct}% ซองกระดาษ ${100 - pct}%`}>
+              <div className="bg-sage" style={{ width: `${pct}%` }} />
+              {total > 0 && <div className="w-0.5 bg-surface" />}
+              <div className="flex-1 bg-gold" />
             </div>
-            {shown.length === 0 ? (
-              <p className="p-6 text-center text-stone-400">ยังไม่มีรายการ</p>
-            ) : (
-              <ul className="divide-y divide-stone-100">
-                {shown.map((g) => (
-                  <li key={g.id} className="flex items-start gap-3 p-4">
-                    <span className="mt-1 text-stone-400" title={g.method === 'cash' ? 'ซองกระดาษ' : 'โอน'}>
-                      {g.method === 'cash' ? <Banknote className="h-5 w-5" /> : <Smartphone className="h-5 w-5" />}
-                    </span>
-                    <div className="flex-1">
-                      <div className="font-medium">{g.name}</div>
-                      {g.message && <div className="text-sm text-stone-600">“{g.message}”</div>}
-                      <div className="text-xs text-stone-400">{thaiTime(g.createdAt)}</div>
-                    </div>
-                    <div className="font-semibold">{baht(g.amount)}</div>
-                    <button className="text-stone-300 hover:text-rose-500" onClick={() => del(g.id)} aria-label="ลบ"><Trash2 className="h-4 w-4" /></button>
-                  </li>
-                ))}
-              </ul>
+            <div className="mt-2.5 flex flex-wrap justify-between gap-2 text-[15px]">
+              <span><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-[3px] bg-sage" />{baht(transfer)}</span>
+              <span><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-[3px] bg-gold" />{baht(cashSum)}</span>
+            </div>
+          </div>
+        </section>
+
+        <div className="mt-6 flex flex-wrap items-start gap-6">
+          <section className="card min-w-0 flex-[999_1_640px] overflow-hidden shadow-[0_10px_28px_rgba(58,51,44,.05)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-line px-6 py-[18px]">
+              <h2 className="font-display text-2xl font-normal">สมุดซอง</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="d-search" className="sr-only">ค้นหาชื่อแขก</label>
+                <input id="d-search" placeholder="ค้นหาชื่อแขก" value={q} onChange={(e) => setQ(e.target.value)}
+                  className="min-h-[42px] w-[200px] rounded-xl border-[1.5px] border-line bg-cream px-3.5 text-[15px] outline-none focus:border-ink" />
+                <div role="group" aria-label="กรองช่องทาง" className="flex rounded-xl bg-sand p-[3px]">
+                  {FILTERS.map(([k, label]) => (
+                    <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k}
+                      className={`min-h-[36px] rounded-[9px] px-3.5 text-[15px] ${filter === k ? 'bg-surface font-bold shadow-[0_1px_3px_rgba(58,51,44,.15)]' : 'font-medium'}`}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-0">
+                <thead>
+                  <tr className="text-left text-[13px] font-semibold text-muted">
+                    <th scope="col" className="w-[32%] border-b border-line px-6 py-3 font-semibold">ชื่อ</th>
+                    <th scope="col" className="w-[34%] border-b border-line px-3 py-3 font-semibold">คำอวยพร</th>
+                    <th scope="col" className="w-[14%] border-b border-line px-3 py-3 font-semibold">ช่องทาง</th>
+                    <th scope="col" className="w-[14%] border-b border-line px-3 py-3 text-right font-semibold">จำนวน</th>
+                    <th scope="col" className="w-[6%] border-b border-line px-3 py-3"><span className="sr-only">ลบ</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((g) => {
+                    const tag = TAGS[g.method] || TAGS.transfer
+                    return (
+                      <tr key={g.id} className={`group hover:bg-[#FBF7F1] ${g.id === newId ? 'cn-new' : ''}`}>
+                        <th scope="row" className="border-b border-[#EFE8DD] px-6 py-3.5 text-left font-normal">
+                          <div className="font-semibold">{g.name}</div>
+                          <div className="text-[13px] text-muted">{thaiTime(g.createdAt)}</div>
+                        </th>
+                        <td className="border-b border-[#EFE8DD] px-3 py-3.5 font-hand text-[15px] text-[#6A5F55]">{g.message || '-'}</td>
+                        <td className="border-b border-[#EFE8DD] px-3 py-3.5">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${tag.cls}`}>
+                            <span className={`h-[7px] w-[7px] rounded-full ${tag.dot}`} />{tag.label}
+                          </span>
+                        </td>
+                        <td className="border-b border-[#EFE8DD] px-3 py-3.5 text-right font-bold tabular-nums">{baht(g.amount)}</td>
+                        <td className="border-b border-[#EFE8DD] px-3 py-3.5 text-right">
+                          <button type="button" onClick={() => del(g)} aria-label={`ลบ ${g.name}`}
+                            className="rounded-lg p-1.5 text-muted opacity-60 hover:bg-sand hover:text-clay-dark group-hover:opacity-100">
+                            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {shown.length === 0 && (
+              <p className="px-6 py-10 text-center text-muted">{gifts.length ? 'ไม่พบชื่อนี้ในสมุดซอง' : 'ยังไม่มีใครใส่ซอง ลองส่งลิงก์ให้แขกดูก่อน'}</p>
             )}
+            <div className="border-t border-line px-6 py-3 text-[13px] text-muted">แสดง {shown.length} จาก {gifts.length} รายการ</div>
           </section>
 
-          <form onSubmit={addCash} className="card h-fit space-y-3 p-4">
-            <h2 className="font-semibold">บันทึกซองกระดาษ</h2>
-            <input className="input" placeholder="ชื่อ" value={cash.name} onChange={(e) => setCash({ ...cash, name: e.target.value })} />
-            <input className="input" inputMode="numeric" placeholder="จำนวนเงิน" value={cash.amount}
-              onChange={(e) => setCash({ ...cash, amount: e.target.value.replace(/[^0-9]/g, '') })} />
-            <button className="btn-primary w-full"><Plus className="h-5 w-5" /> เพิ่ม</button>
-          </form>
+          <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">
+            <form onSubmit={addCash} className="card flex flex-col gap-3 p-[22px]">
+              <div>
+                <h2 className="font-display text-xl font-normal">จดซองกระดาษ</h2>
+                <p className="hint">แกะซองแล้วจดไว้ที่นี่ รวมยอดให้ในสมุดเดียวกัน</p>
+              </div>
+              <div>
+                <label htmlFor="d-cname" className="mb-1 block text-sm font-semibold">ชื่อหน้าซอง</label>
+                <input id="d-cname" placeholder="เช่น น้าหน่อย" value={cash.name} onChange={(e) => setCash({ ...cash, name: e.target.value })}
+                  className="min-h-[46px] w-full rounded-xl border-[1.5px] border-line bg-cream px-3.5 outline-none focus:border-ink" />
+              </div>
+              <div>
+                <label htmlFor="d-camt" className="mb-1 block text-sm font-semibold">จำนวนเงิน (บาท)</label>
+                <input id="d-camt" inputMode="numeric" placeholder="500" value={cash.amount} onChange={(e) => setCash({ ...cash, amount: e.target.value.replace(/[^0-9]/g, '') })}
+                  className="min-h-[46px] w-full rounded-xl border-[1.5px] border-line bg-cream px-3.5 outline-none focus:border-ink" />
+              </div>
+              <button type="submit" className="btn-dark min-h-[46px] rounded-xl">บันทึกลงสมุดซอง</button>
+            </form>
+
+            <div className="rounded-[20px] bg-sand p-[22px]">
+              <h2 className="font-display text-xl font-normal">ลิงก์สำหรับแขก</h2>
+              <div className="mt-2.5 flex items-center gap-3.5">
+                <div className="flex-none rounded-[10px] bg-white p-1.5"><QRCodeSVG value={guestUrl} size={72} fgColor="#3A332C" /></div>
+                <a href={`/e/${slug}`} target="_blank" rel="noreferrer" className="min-w-0 break-all rounded-[10px] bg-surface px-3 py-2 text-sm">{guestUrl.replace(/^https?:\/\//, '')}</a>
+              </div>
+              <div className="mt-3.5 flex gap-2">
+                <button type="button" onClick={copy} className="min-h-[44px] flex-1 rounded-xl border-[1.5px] border-ink bg-surface font-semibold">คัดลอกลิงก์</button>
+                <a href={`https://line.me/R/msg/text/?${encodeURIComponent(`${event.title} ใส่ซองได้ที่ ${guestUrl}`)}`} target="_blank" rel="noreferrer"
+                  className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-sage font-semibold text-surface no-underline">ส่งเข้า LINE</a>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
     </Layout>
-  )
-}
-
-function Stat({ label, value, big }) {
-  return (
-    <div className="card p-5">
-      <div className="text-sm text-stone-500">{label}</div>
-      <div className={`mt-1 font-bold ${big ? 'text-3xl text-gold-600' : 'text-xl'}`}>{value}</div>
-    </div>
   )
 }

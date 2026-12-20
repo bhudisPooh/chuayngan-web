@@ -66,6 +66,15 @@ export function createEvent(input) {
   return event
 }
 
+export function updateEvent(slug, patch) {
+  const data = load()
+  const ev = data.events.find((e) => e.slug === slug)
+  if (!ev) return null
+  Object.assign(ev, patch)
+  save(data)
+  return ev
+}
+
 export function listGifts(eventSlug) {
   return load().gifts.filter((g) => g.eventSlug === eventSlug).sort((a, b) => b.createdAt - a.createdAt)
 }

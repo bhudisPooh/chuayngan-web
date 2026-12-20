@@ -1,96 +1,105 @@
 import { Link } from 'react-router-dom'
-import { QrCode, ListChecks, HeartHandshake, ShieldCheck, Printer, FileSpreadsheet } from 'lucide-react'
-import Layout from '../components/Layout.jsx'
+import Logo from '../components/Logo.jsx'
+import HeroEnvelope from '../components/HeroEnvelope.jsx'
 import { PLANS } from '../lib/eventTypes.js'
 import { baht } from '../lib/format.js'
 
 const STEPS = [
-  { icon: QrCode, title: 'สร้างงาน รับป้าย QR', body: 'กรอกชื่องาน วันที่ และพร้อมเพย์ของเจ้าภาพ ได้ป้าย QR พร้อมพิมพ์ตั้งโต๊ะ' },
-  { icon: HeartHandshake, title: 'แขกสแกน ใส่ชื่อ โอน', body: 'ไม่ต้องลงแอป แขกใส่ชื่อ เขียนคำอวยพร แล้วโอนเข้าบัญชีเจ้าภาพโดยตรง' },
-  { icon: ListChecks, title: 'รายชื่อครบ อัตโนมัติ', body: 'ใครให้เท่าไร ยอดรวมเท่าไร เห็นทันที ไม่ต้องนั่งแกะซองจดทีละใบ' },
-]
-
-const FEATURES = [
-  { icon: ShieldCheck, text: 'เงินเข้าบัญชีเจ้าภาพตรง เราไม่ได้ถือเงิน' },
-  { icon: Printer, text: 'ป้าย QR สวย ๆ พิมพ์ได้ทันที' },
-  { icon: FileSpreadsheet, text: 'ส่งออกรายชื่อเป็น Excel ไว้ช่วยงานคืน' },
-  { icon: ListChecks, text: 'บันทึกซองกระดาษรวมไว้ที่เดียวกัน' },
+  { title: 'สร้างงาน รับป้าย QR', body: 'กรอกชื่องาน วันที่ และพร้อมเพย์ของเจ้าภาพ ได้ป้ายตั้งโต๊ะพร้อมพิมพ์ เลือกธีมได้' },
+  { title: 'แขกสแกน ใส่ชื่อ โอน', body: 'ไม่ต้องลงแอป แขกใส่ชื่อ เลือกคำอวยพร แล้วโอนเข้าบัญชีเจ้าภาพโดยตรง' },
+  { title: 'สมุดซองจดให้เอง', body: 'ใครให้เท่าไร ยอดรวมเท่าไร เห็นทันที ซองกระดาษก็จดรวมไว้ที่เดียวกันได้' },
 ]
 
 export default function Landing() {
   return (
-    <Layout>
-      <section className="mx-auto max-w-5xl px-4 pb-16 pt-14 text-center sm:pt-20">
-        <p className="mb-4 inline-block rounded-full border border-gold-100 bg-gold-50 px-4 py-1 text-sm font-medium text-gold-600">
-          งานแต่ง · งานบวช · งานศพ · ขึ้นบ้านใหม่
-        </p>
-        <h1 className="text-4xl font-bold leading-tight sm:text-5xl">
-          ซองช่วยงานดิจิทัล
-          <br />
-          <span className="text-gold-500">แขกสแกนจ่าย เจ้าภาพได้รายชื่อครบ</span>
-        </h1>
-        <p className="mx-auto mt-5 max-w-2xl text-lg text-stone-600">
-          เลิกนั่งแกะซองจดชื่อหลังงาน แขกโอนผ่านพร้อมเพย์เข้าบัญชีเจ้าภาพโดยตรง
-          ระบบจดให้ว่าใครให้เท่าไร พร้อมคำอวยพร
-        </p>
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link to="/host/new" className="btn-primary text-lg">สร้างงานของคุณ</Link>
-          <Link to="/e/demo-wedding" className="btn-ghost text-lg">ลองเป็นแขก (ตัวอย่าง)</Link>
+    <div className="min-h-screen bg-cream">
+      <header className="border-b-2 border-ink">
+        <div className="mx-auto flex min-h-[88px] max-w-[1440px] flex-wrap items-center justify-between gap-4 px-[max(5vw,16px)] py-3">
+          <Logo />
+          <nav className="flex flex-wrap items-center gap-x-7 gap-y-2 font-semibold">
+            <a href="#how" className="no-underline">วิธีใช้</a>
+            <a href="#pricing" className="no-underline">ราคา</a>
+            <Link to="/host" className="no-underline">เข้าสู่ระบบ</Link>
+            <Link to="/host/new" className="inline-flex min-h-[46px] items-center border-2 border-ink px-5 no-underline hover:bg-sand">สร้างงาน</Link>
+          </nav>
+        </div>
+      </header>
+
+      <section className="mx-auto grid max-w-[1440px] items-center gap-12 px-[max(5vw,16px)] py-12 lg:grid-cols-12 lg:gap-6 lg:py-16">
+        <div className="flex flex-col gap-7 lg:col-span-5">
+          <h1 className="font-display text-[clamp(52px,7vw,92px)] font-normal leading-[1.12] tracking-[-1px]">
+            ใส่ซองได้<br /><span className="whitespace-nowrap"><span className="text-clay">ไม่</span>ต้องมีซอง</span>
+          </h1>
+          <p className="max-w-[440px] text-xl leading-relaxed">แขกสแกน ใส่ชื่อ โอนเข้าบัญชีเจ้าภาพ ทุกซองถูกจดลงสมุดให้เอง</p>
+          <div className="flex flex-wrap items-center gap-6">
+            <Link to="/host/new" className="inline-flex min-h-[60px] items-center bg-clay px-8 text-[19px] font-bold text-surface no-underline hover:bg-clay-dark">
+              สร้างหน้ารับซอง {baht(299)}
+            </Link>
+            <Link to="/e/demo-wedding" className="text-lg font-semibold underline underline-offset-[6px]">ดูหน้าที่แขกเห็น</Link>
+          </div>
+          <div className="flex items-center gap-4 border-t border-line pt-6">
+            <svg aria-hidden="true" width="72" height="72" viewBox="0 0 140 140" className="flex-none -rotate-[14deg]">
+              <circle cx="70" cy="70" r="64" fill="none" stroke="#C8684F" strokeWidth="5" />
+              <circle cx="70" cy="70" r="54" fill="none" stroke="#C8684F" strokeWidth="2" />
+              <text x="70" y="84" textAnchor="middle" fontFamily="Chonburi, serif" fontSize="40" fill="#C8684F">0%</text>
+            </svg>
+            <p className="leading-normal"><strong>ไม่หักจากยอดซอง</strong><br /><span className="text-muted">เงินเข้าพร้อมเพย์ของเจ้าภาพโดยตรง จ่ายค่าบริการครั้งเดียวต่องาน</span></p>
+          </div>
+        </div>
+        <div className="lg:col-span-6 lg:col-start-7">
+          <HeroEnvelope />
         </div>
       </section>
 
-      <section className="bg-white py-16">
-        <div className="mx-auto max-w-5xl px-4">
-          <h2 className="mb-10 text-center text-2xl font-bold">ใช้งานง่ายใน 3 ขั้นตอน</h2>
-          <div className="grid gap-6 sm:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <div key={s.title} className="card p-6">
-                <div className="mb-4 flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-50 text-gold-600">
-                    <s.icon className="h-5 w-5" />
-                  </span>
-                  <span className="text-sm font-semibold text-stone-400">ขั้นที่ {i + 1}</span>
-                </div>
-                <h3 className="mb-2 text-lg font-semibold">{s.title}</h3>
-                <p className="text-stone-600">{s.body}</p>
+      <div className="border-y-2 border-ink">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[max(5vw,16px)] py-5 text-[15px]">
+          <div className="flex items-center gap-2.5"><span className="cn-dot h-2.5 w-2.5 rounded-full bg-clay" />ล่าสุด: ลุงชัย ใส่ซอง ฿500 ในงานบวชน้องโอ๊ต <span className="text-muted">(ตัวอย่าง)</span></div>
+          <div className="flex flex-wrap gap-x-7 gap-y-1 text-muted"><span>งานแต่ง</span><span>งานบวช</span><span>งานศพ</span><span>ขึ้นบ้านใหม่</span></div>
+        </div>
+      </div>
+
+      <section id="how" className="mx-auto max-w-[1280px] px-[max(5vw,16px)] py-20">
+        <h2 className="font-display text-[40px] font-normal">ใช้ง่าย 3 ขั้น</h2>
+        <ol className="mt-10 grid gap-6 md:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="card p-7">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sand font-display text-xl text-clay-deep">{i + 1}</span>
+              <h3 className="mt-5 text-xl font-bold">{s.title}</h3>
+              <p className="mt-2 text-muted">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="pricing" className="bg-sand">
+        <div className="mx-auto max-w-[1280px] px-[max(5vw,16px)] py-20">
+          <h2 className="font-display text-[40px] font-normal">ราคาต่องาน จ่ายครั้งเดียว</h2>
+          <p className="mt-2 text-muted">ไม่มีค่าธรรมเนียมจากยอดซอง เงินเข้าบัญชีเจ้าภาพเต็มจำนวน</p>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {PLANS.map((p) => (
+              <div key={p.id} className={`relative flex flex-col rounded-[20px] bg-surface p-7 ${p.popular ? 'border-2 border-clay' : 'border-[1.5px] border-line'}`}>
+                {p.popular && <span className="absolute -top-3.5 left-7 rounded-full bg-clay px-3 py-0.5 text-sm font-semibold text-surface">ยอดนิยม</span>}
+                <h3 className="text-lg font-bold">{p.name}</h3>
+                <p className="mt-2 font-display text-[40px] leading-tight">{baht(p.price)}</p>
+                <p className="text-sm text-muted">{p.guests}</p>
+                <ul className="mt-5 flex-1 space-y-2.5">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2.5">
+                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" className="mt-0.5 flex-none"><circle cx="10" cy="10" r="9" fill="#E4EEE7" /><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#4E7A5E" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <Link to={`/host/new?plan=${p.id}`} className={`${p.popular ? 'btn-primary' : 'btn-ghost'} mt-7 w-full no-underline`}>เลือกแพ็กนี้</Link>
               </div>
             ))}
           </div>
-          <ul className="mx-auto mt-10 grid max-w-3xl gap-3 sm:grid-cols-2">
-            {FEATURES.map((f) => (
-              <li key={f.text} className="flex items-center gap-3 text-stone-700">
-                <f.icon className="h-5 w-5 shrink-0 text-gold-500" />
-                {f.text}
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
-      <section id="pricing" className="mx-auto max-w-5xl px-4 py-16">
-        <h2 className="mb-2 text-center text-2xl font-bold">ราคาต่องาน จ่ายครั้งเดียว</h2>
-        <p className="mb-10 text-center text-stone-500">ไม่มีค่าธรรมเนียมจากยอดซอง เงินเข้าบัญชีเจ้าภาพเต็มจำนวน</p>
-        <div className="grid gap-6 sm:grid-cols-3">
-          {PLANS.map((p) => (
-            <div key={p.id} className={`card relative p-6 ${p.popular ? 'border-gold-400 ring-2 ring-gold-100' : ''}`}>
-              {p.popular && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gold-500 px-3 py-0.5 text-xs font-semibold text-white">
-                  ยอดนิยม
-                </span>
-              )}
-              <h3 className="text-lg font-semibold">{p.name}</h3>
-              <p className="mt-2 text-3xl font-bold">{baht(p.price)}</p>
-              <p className="mb-4 text-sm text-stone-500">{p.guests}</p>
-              <ul className="space-y-2 text-stone-700">
-                {p.features.map((f) => <li key={f}>✓ {f}</li>)}
-              </ul>
-              <Link to={`/host/new?plan=${p.id}`} className={`${p.popular ? 'btn-primary' : 'btn-ghost'} mt-6 w-full`}>
-                เลือกแพ็กนี้
-              </Link>
-            </div>
-          ))}
-        </div>
-      </section>
-    </Layout>
+      <footer className="border-t-2 border-ink py-8 text-center text-sm text-muted">
+        © {new Date().getFullYear()} ช่วยงาน · เงินทุกบาทโอนตรงเข้าบัญชีเจ้าภาพ
+      </footer>
+    </div>
   )
 }
