@@ -1,5 +1,6 @@
 // All settings come from the environment (see .env.example). Secrets are never logged.
-const env = process.env
+// Values pasted into a dashboard often carry a stray space or newline: trim them.
+const env = Object.fromEntries(Object.entries(process.env).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]))
 const bool = (v) => v === '1' || v === 'true'
 
 export const config = {
@@ -33,7 +34,7 @@ export function checkConfig(c = config) {
   if (c.env === 'production') {
     if (c.devLogin) problems.push('DEV_LOGIN must be off in production')
     if (c.paymentMode !== 'omise') problems.push('PAYMENT_MODE must be omise in production')
-    if (!/^postgres/.test(c.databaseUrl)) problems.push('DATABASE_URL must point at Postgres in production')
+    if (!/^postgres(ql)?:\/\//.test(c.databaseUrl)) problems.push(`DATABASE_URL must point at Postgres in production (${c.databaseUrl.startsWith('file:') ? 'it is empty' : 'it must start with postgresql://'})`)
     if (!c.cookieSecure) problems.push('COOKIE_SECURE must be on in production')
   }
   if (!c.devLogin && !(c.line.channelId && c.line.channelSecret)) problems.push('LINE_CHANNEL_ID and LINE_CHANNEL_SECRET are needed when DEV_LOGIN is off')
