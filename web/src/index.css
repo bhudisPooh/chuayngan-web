@@ -55,5 +55,5 @@
 @media print {
   .no-print { display: none !important; }
   body { background: white; }
-  @page { size: A5; margin: 0; }
+  /* @page size is set by the sign page, per chosen size */
 }

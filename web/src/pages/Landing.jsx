@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import Logo from '../components/Logo.jsx'
 import HeroEnvelope from '../components/HeroEnvelope.jsx'
-import { PLANS } from '../lib/eventTypes.js'
+import Pricing from '../components/Pricing.jsx'
 import { baht } from '../lib/format.js'
 
 const STEPS = [
@@ -90,31 +90,7 @@ export default function Landing() {
         </ol>
       </section>
 
-      <section id="pricing" className="bg-sand">
-        <div className="mx-auto max-w-[1280px] px-[max(5vw,16px)] py-20">
-          <h2 className="font-display text-[40px] font-normal">ราคาต่องาน จ่ายครั้งเดียว</h2>
-          <p className="mt-2 text-muted">ไม่มีค่าธรรมเนียมจากยอดซอง เงินเข้าบัญชีเจ้าภาพเต็มจำนวน</p>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {PLANS.map((p) => (
-              <div key={p.id} className={`relative flex flex-col rounded-[20px] bg-surface p-7 ${p.popular ? 'border-2 border-clay' : 'border-[1.5px] border-line'}`}>
-                {p.popular && <span className="absolute -top-3.5 left-7 rounded-full bg-clay px-3 py-0.5 text-sm font-semibold text-surface">ยอดนิยม</span>}
-                <h3 className="text-lg font-bold">{p.name}</h3>
-                <p className="mt-2 font-display text-[40px] leading-tight">{baht(p.price)}</p>
-                <p className="text-sm text-muted">{p.guests}</p>
-                <ul className="mt-5 flex-1 space-y-2.5">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2.5">
-                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" className="mt-0.5 flex-none"><circle cx="10" cy="10" r="9" fill="#E4EEE7" /><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#4E7A5E" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <Link to={`/host/new?plan=${p.id}`} className={`${p.popular ? 'btn-primary' : 'btn-ghost'} mt-7 w-full no-underline`}>เลือกแพ็กนี้</Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Pricing />
 
       <footer className="border-t-2 border-ink py-8 text-center text-sm text-muted">
         © {new Date().getFullYear()} ช่วยงาน · เงินทุกบาทโอนตรงเข้าบัญชีเจ้าภาพ

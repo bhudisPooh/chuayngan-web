@@ -9,7 +9,15 @@ const KEY = 'chuayngan:v1'
 const t = (min) => NOW.getTime() - min * 60e3
 
 // Fixed data so names, totals and times never drift between runs.
-function demoData({ plan = 'standard', transfers = null } = {}) {
+// Stand-in photos: plain SVG portraits, so the images never change between runs.
+const PHOTO_COLORS = [['#C8684F', '#F3E3B8'], ['#6E9A7E', '#FAF6EF'], ['#3F5873', '#D9B572'], ['#B8893E', '#8E4A3A']]
+const photos = (n) => PHOTO_COLORS.slice(0, n).map(([a, b], i) => ({
+  id: `p${i}`, x: 50, y: 30,
+  src: 'data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><circle cx="150" cy="150" r="60" fill="#fff" opacity=".7"/><rect x="80" y="230" width="140" height="170" rx="40" fill="#fff" opacity=".7"/></svg>`),
+}))
+
+function demoData({ plan = 'standard', transfers = null, type = 'wedding', photoCount = 0 } = {}) {
   const gifts = transfers
     ? Array.from({ length: transfers }, (_, i) => ({
         id: `g${i}`, eventSlug: 'demo-wedding', name: `แขกคนที่ ${i + 1}`, amount: 500,
@@ -22,9 +30,9 @@ function demoData({ plan = 'standard', transfers = null } = {}) {
       ]
   return {
     events: [{
-      slug: 'demo-wedding', type: 'wedding', title: 'งานแต่ง ต้น & ฝน', hosts: 'ต้น & ฝน', date: '2027-02-14',
+      slug: 'demo-wedding', type, title: 'งานแต่ง ต้น & ฝน', hosts: 'ต้น & ฝน', date: '2027-02-14',
       venue: 'โรงแรมตัวอย่าง กรุงเทพฯ', promptpay: '0812345678', accountName: 'นายตัวอย่าง ทดสอบ',
-      plan, createdAt: t(600),
+      plan, createdAt: t(600), photos: photos(photoCount),
     }],
     gifts,
   }
@@ -59,6 +67,13 @@ test.describe('หน้าแรก', () => {
     await expect(page.getByText('สมุดซอง', { exact: true }).first()).toBeVisible()
     await shot(page, 'landing-open')
   })
+})
+
+test('ราคา เลือกแขก 1,000+', async ({ page }) => {
+  await open(page, '/')
+  await page.getByText('1,000+', { exact: true }).click()
+  await expect(page.getByText('เหมาะกับงานแขก 1,000+ คน')).toBeVisible()
+  await expect(page.locator('#pricing')).toHaveScreenshot('pricing-1000.png')
 })
 
 test.describe('หน้าแขก', () => {
@@ -150,7 +165,36 @@ test.describe('ป้าย QR', () => {
     test(`ธีม ${name}`, async ({ page }) => {
       await open(page, '/host/events/demo-wedding/sign')
       await page.getByRole('radio', { name: new RegExp(`^${name}`) }).check({ force: true })
-      await expect(page.locator('article')).toHaveScreenshot(`sign-theme-${i + 1}.png`)
+      await expect(page.locator('figure article')).toHaveScreenshot(`sign-theme-${i + 1}.png`)
+    })
+  }
+
+  // Photo layouts per event type, and the plan limit (basic shows one photo only).
+  const PHOTO_CASES = [
+    ['งานแต่ง 1 รูป', { type: 'wedding', plan: 'premium', photoCount: 1 }, 'sign-photos-wedding-1'],
+    ['งานแต่ง 2 รูป', { type: 'wedding', plan: 'premium', photoCount: 2 }, 'sign-photos-wedding-2'],
+    ['งานแต่ง 4 รูป', { type: 'wedding', plan: 'premium', photoCount: 4 }, 'sign-photos-wedding-4'],
+    ['งานบวช 3 รูป', { type: 'ordination', plan: 'premium', photoCount: 3 }, 'sign-photos-ordination-3'],
+    ['งานศพ 1 รูป', { type: 'funeral', plan: 'premium', photoCount: 4 }, 'sign-photos-funeral'],
+    ['แพ็กเริ่มต้นเห็นแค่ 1 รูป', { type: 'wedding', plan: 'basic', photoCount: 4 }, 'sign-photos-basic'],
+  ]
+  for (const [name, opts, file] of PHOTO_CASES) {
+    test(`รูปบนป้าย ${name}`, async ({ page }) => {
+      await open(page, '/host/events/demo-wedding/sign', demoData(opts))
+      await expect(page.locator('figure article img').first()).toBeVisible()
+      await expect(page).toHaveScreenshot(`${file}.png`, { fullPage: true })
+    })
+  }
+
+  // Each print size: the preview on screen, then exactly what goes to the printer.
+  const SIZES = [['a6', 'การ์ดโต๊ะแขก'], ['a5', 'ป้ายโต๊ะรับซอง'], ['tent', 'ป้ายพับตั้งโต๊ะ'], ['a4', 'ป้ายหน้างาน'], ['a3', 'ป้ายตั้งขาหน้าทางเข้า']]
+  for (const [id, name] of SIZES) {
+    test(`ขนาด ${name}`, async ({ page }) => {
+      await open(page, '/host/events/demo-wedding/sign', demoData({ plan: 'premium', photoCount: 2 }))
+      await page.getByRole('radio', { name: new RegExp(`^${name}`) }).check({ force: true })
+      await expect(page.locator(`figure[data-size="${id}"]`)).toHaveScreenshot(`sign-size-${id}.png`)
+      await page.emulateMedia({ media: 'print' })
+      await expect(page.locator(`[data-print="${id}"]`)).toHaveScreenshot(`sign-print-${id}.png`)
     })
   }
 })
