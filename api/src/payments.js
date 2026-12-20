@@ -42,6 +42,7 @@ export function paymentsRouter({ db, config, omise }) {
   const r = Router()
 
   async function charge(req, e, kind, plan, amount, b) {
+    if (config.paymentMode === 'omise' && !config.omise.secretKey) throw new HttpError(503, 'payments_not_ready')
     const [p] = await db.query(
       `insert into payments (event_slug, kind, plan, amount, method, provider) values ($1, $2, $3, $4, $5, $6) returning *`,
       [e.slug, kind, plan, amount, b.method, config.paymentMode],

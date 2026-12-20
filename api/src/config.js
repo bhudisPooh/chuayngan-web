@@ -37,6 +37,7 @@ export function checkConfig(c = config) {
     if (!c.cookieSecure) problems.push('COOKIE_SECURE must be on in production')
   }
   if (!c.devLogin && !(c.line.channelId && c.line.channelSecret)) problems.push('LINE_CHANNEL_ID and LINE_CHANNEL_SECRET are needed when DEV_LOGIN is off')
-  if (c.paymentMode === 'omise' && !c.omise.secretKey) problems.push('OMISE_SECRET_KEY is needed when PAYMENT_MODE=omise')
+  // A missing Omise key does not stop the server: the site runs and checkout answers
+  // payments_not_ready until the key is set.
   return problems
 }

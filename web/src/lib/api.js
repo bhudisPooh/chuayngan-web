@@ -67,6 +67,7 @@ export function errorText(e) {
     event_not_open: 'งานนี้ยังไม่เปิดรับซอง',
     already_paid: 'งานนี้ชำระค่าบริการแล้ว',
     upgrade_required: 'ต้องอัปเกรดแพ็กก่อน',
+    payments_not_ready: 'ยังไม่เปิดรับชำระเงิน ลองใหม่ภายหลัง',
     payment_provider_error: 'ระบบรับชำระเงินขัดข้อง ลองใหม่อีกครั้ง',
     not_found: 'ไม่พบข้อมูล',
   }[e.code] || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง'

@@ -304,6 +304,16 @@ describe('ชำระค่าบริการ (Omise)', () => {
     a = await signedIn(app)
   })
 
+  test('ยังไม่มีคีย์ Omise: จ่ายไม่ได้ ได้ 503 และไม่สร้างรายการค้าง', async () => {
+    const { app: noKey, db } = await setup({ paymentMode: 'omise', omise: { secretKey: '', publicKey: '' } }, { omise: fakeOmise })
+    const b = await signedIn(noKey)
+    const e = (await b.post('/api/events').send(wedding())).body
+    const r = await b.post(`/api/events/${e.slug}/checkout`).send({ method: 'promptpay' })
+    assert.equal(r.status, 503)
+    assert.equal(r.body.error, 'payments_not_ready')
+    assert.equal((await db.query('select count(*)::int as n from payments'))[0].n, 0)
+  })
+
   test('พร้อมเพย์: ได้ QR สถานะรอ แล้วเปิดงานหลัง Omise ยืนยัน', async () => {
     const e = (await a.post('/api/events').send(wedding())).body
     const p = (await a.post(`/api/events/${e.slug}/checkout`).send({ method: 'promptpay' })).body
@@ -434,5 +444,7 @@ describe('ตั้งค่า production', () => {
   test('ตั้งครบแล้วผ่าน', () => {
     const problems = checkConfig({ env: 'production', devLogin: false, paymentMode: 'omise', databaseUrl: 'postgres://u:p@h/db', cookieSecure: true, line: { channelId: 'a', channelSecret: 'b' }, omise: { secretKey: 'skey' } })
     assert.deepEqual(problems, [])
+    // No Omise key yet: still starts, checkout says payments_not_ready.
+    assert.deepEqual(checkConfig({ env: 'production', devLogin: false, paymentMode: 'omise', databaseUrl: 'postgres://u:p@h/db', cookieSecure: true, line: { channelId: 'a', channelSecret: 'b' }, omise: {} }), [])
   })
 })
