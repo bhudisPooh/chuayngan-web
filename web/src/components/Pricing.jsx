@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PLANS } from '../lib/eventTypes.js'
+import { PAID_PLANS as PLANS, PLANS as ALL_PLANS } from '../lib/eventTypes.js'
 import { baht } from '../lib/format.js'
 
 // Pricing with honest nudges only: fit the plan to the guest count, show the
@@ -12,6 +12,7 @@ const PERCENT_FEE = 0.02 // example only, labelled as such on the page
 
 const recommend = (guests) => PLANS.find((p) => p.quota >= guests) || PLANS[PLANS.length - 1]
 const perGuest = (p, guests) => p.price / Math.min(guests, p.quota)
+const FREE = ALL_PLANS.find((p) => p.price === 0)
 const satang = (n) => `฿${n.toFixed(2).replace(/\.00$/, '')}`
 
 function Check({ tone = 'sage' }) {
@@ -88,6 +89,16 @@ export default function Pricing() {
             )
           })}
         </div>
+
+        {FREE && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border-[1.5px] border-dashed border-[#D9BFA0] bg-cream px-6 py-5 sm:px-7">
+            <p className="text-[17px]">
+              <strong>อยากลองก่อน? เริ่มฟรี</strong>{' '}
+              <span className="text-muted">เปิดรับซองได้ทันที เห็นชื่อแขก {FREE.quota} คนแรก ยอดรวมเห็นครบทุกซอง อัปเกรดเมื่อไหร่ก็ได้</span>
+            </p>
+            <Link to={`/host/new?plan=${FREE.id}`} className="btn-ghost no-underline">สร้างงานฟรี</Link>
+          </div>
+        )}
 
         <div className="mt-10 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
           <div className="rounded-[20px] border-[1.5px] border-line bg-surface p-6 sm:p-7">

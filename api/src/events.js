@@ -55,9 +55,10 @@ export function eventsRouter({ db }) {
     // Short, unguessable slug: the guest link is public, the list of events is not.
     const slug = `${b.type}-${randomBytes(4).toString('hex')}`
     const [e] = await db.query(
-      `insert into events (slug, host_id, type, title, hosts, date, venue, promptpay, account_name, plan)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
-      [slug, req.user.id, b.type, b.title, b.hosts, b.date, b.venue, b.promptpay, b.accountName, b.plan],
+      // A free event needs no payment, so it opens to guests straight away.
+      `insert into events (slug, host_id, type, title, hosts, date, venue, promptpay, account_name, plan, paid, paid_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, case when $11 then now() end) returning *`,
+      [slug, req.user.id, b.type, b.title, b.hosts, b.date, b.venue, b.promptpay, b.accountName, b.plan, b.plan === 'free'],
     )
     res.status(201).json(eventOut(e))
   })

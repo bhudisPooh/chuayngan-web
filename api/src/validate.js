@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { HttpError } from './errors.js'
-import { EVENT_TYPE_IDS, SIGN_THEME_IDS, SIGN_SIZE_IDS, PLANS } from '../../shared/rules.js'
+import { EVENT_TYPE_IDS, SIGN_THEME_IDS, SIGN_SIZE_IDS, PLANS, PAID_PLANS } from '../../shared/rules.js'
 
 export function parse(schema, data) {
   const r = schema.safeParse(data)
@@ -68,5 +68,5 @@ const payment = z.object({
 }).refine((b) => b.method !== 'card' || b.token, { message: 'card payments need a token', path: ['token'] })
 
 // Before the first payment the host may still switch plans at checkout.
-export const checkout = payment.and(z.object({ plan: z.enum(PLANS.map((p) => p.id)).optional() }))
-export const upgrade = payment.and(z.object({ plan: z.enum(PLANS.map((p) => p.id)) }))
+export const checkout = payment.and(z.object({ plan: z.enum(PAID_PLANS.map((p) => p.id)).optional() }))
+export const upgrade = payment.and(z.object({ plan: z.enum(PAID_PLANS.map((p) => p.id)) }))

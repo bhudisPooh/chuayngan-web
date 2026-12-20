@@ -43,7 +43,7 @@ export default function UpgradeDialog({ open, status, onUpgrade, onClose }) {
                 </span>
                 <span className="text-right">
                   <span className="block font-display text-xl">+{baht(p.diff)}</span>
-                  <span className="block text-xs text-muted">จากราคาเต็ม {baht(p.price)}</span>
+                  {p.diff !== p.price && <span className="block text-xs text-muted">จากราคาเต็ม {baht(p.price)}</span>}
                 </span>
               </label>
             )

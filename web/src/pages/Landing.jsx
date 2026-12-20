@@ -33,8 +33,8 @@ export default function Landing() {
           </h1>
           <p className="text-xl leading-relaxed sm:whitespace-nowrap lg:text-[clamp(15px,1.4vw,20px)]">แขกสแกน ใส่ชื่อ โอนเข้าบัญชีเจ้าภาพ ทุกซองถูกจดลงสมุดให้เอง</p>
           <div className="flex flex-wrap items-center gap-6">
-            <Link to="/host/new" className="inline-flex min-h-[60px] items-center bg-clay px-8 text-[19px] font-bold text-surface no-underline hover:bg-clay-dark">
-              สร้างหน้ารับซอง {baht(299)}
+            <Link to="/host/new?plan=free" className="inline-flex min-h-[60px] items-center bg-clay px-8 text-[19px] font-bold text-surface no-underline hover:bg-clay-dark">
+              สร้างหน้ารับซอง ฟรี
             </Link>
             <Link to="/e/demo-wedding" className="text-lg font-semibold underline underline-offset-[6px]">ดูหน้าที่แขกเห็น</Link>
           </div>

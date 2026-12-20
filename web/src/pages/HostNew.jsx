@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import Layout from '../components/Layout.jsx'
-import { EVENT_TYPES, PLANS, SIGN_THEMES } from '../lib/eventTypes.js'
+import { EVENT_TYPES, PLANS, SIGN_THEMES, isFree } from '../lib/eventTypes.js'
 import { api, errorText } from '../lib/api.js'
 import { baht } from '../lib/format.js'
 
@@ -24,6 +24,7 @@ export default function HostNew() {
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
+  const chosen = PLANS.find((p) => p.id === form.plan) || PLANS.find((p) => p.id === 'standard')
   const ppDigits = form.promptpay.replace(/[^0-9]/g, '')
   const ppValid = ppDigits.length === 10 || ppDigits.length === 13
   const valid = form.title.trim() && form.date && ppValid && form.accountName.trim()
@@ -34,10 +35,16 @@ export default function HostNew() {
     if (busy) return
     setBusy(true)
     try {
-      // The event stays closed to guests until the fee is paid on the checkout page.
+      // A paid plan stays closed to guests until the fee is paid on the checkout page;
+      // a free one opens at once.
       const ev = await api.createEvent({ ...form, promptpay: ppDigits })
-      toast.success('บันทึกงานแล้ว เหลือชำระค่าบริการ')
-      nav(`/host/events/${ev.slug}/checkout`)
+      if (ev.paid) {
+        toast.success('เปิดรับซองแล้ว')
+        nav(`/host/events/${ev.slug}`)
+      } else {
+        toast.success('บันทึกงานแล้ว เหลือชำระค่าบริการ')
+        nav(`/host/events/${ev.slug}/checkout`)
+      }
     } catch (err) {
       toast.error(errorText(err))
       setBusy(false)
@@ -111,7 +118,7 @@ export default function HostNew() {
         <fieldset className="card space-y-4 p-6">
           <legend className="sr-only">แพ็กเกจ</legend>
           <h2 className="font-display text-xl font-normal">แพ็กเกจ</h2>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {PLANS.map((p) => {
               const on = form.plan === p.id
               return (
@@ -126,8 +133,12 @@ export default function HostNew() {
           </div>
         </fieldset>
 
-        <button type="submit" className="btn-primary min-h-[56px] w-full text-lg" disabled={!valid || busy}>{busy ? 'กำลังบันทึก…' : 'สร้างงาน ไปชำระค่าบริการ'}</button>
-        <p className="text-center text-sm text-muted">จ่ายครั้งเดียว {baht((PLANS.find((p) => p.id === form.plan) || PLANS[1]).price)} ไม่หักจากยอดซอง</p>
+        <button type="submit" className="btn-primary min-h-[56px] w-full text-lg" disabled={!valid || busy}>
+          {busy ? 'กำลังบันทึก…' : isFree(chosen) ? 'สร้างงาน เปิดรับซองเลย' : 'สร้างงาน ไปชำระค่าบริการ'}
+        </button>
+        <p className="text-center text-sm text-muted">
+          {isFree(chosen) ? `ไม่มีค่าใช้จ่าย เห็นชื่อแขก ${chosen.quota} คนแรก อัปเกรดทีหลังได้` : `จ่ายครั้งเดียว ${baht(chosen.price)} ไม่หักจากยอดซอง`}
+        </p>
       </form>
     </Layout>
   )

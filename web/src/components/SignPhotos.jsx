@@ -147,7 +147,7 @@ export function PhotoPanel({ photos, limit, maxForType, planName, isFuneral, slu
     <section className="no-print card w-full max-w-[340px] p-6">
       <h2 className="font-display text-2xl font-normal">รูปบนป้าย</h2>
       <p className="hint mt-1">
-        {isFuneral ? 'งานศพใส่รูปได้ 1 รูป จัดกรอบเรียบพร้อมโบว์ดำ' : `ใส่ได้ ${limit} รูป เราจัดกรอบให้ตามประเภทงาน`}
+        {limit === 0 ? `แพ็ก${planName}ยังใส่รูปบนป้ายไม่ได้` : isFuneral ? 'งานศพใส่รูปได้ 1 รูป จัดกรอบเรียบพร้อมโบว์ดำ' : `ใส่ได้ ${limit} รูป เราจัดกรอบให้ตามประเภทงาน`}
       </p>
 
       {photos.length > 0 && (
@@ -174,7 +174,7 @@ export function PhotoPanel({ photos, limit, maxForType, planName, isFuneral, slu
 
       {maxForType > limit && (
         <p className="mt-3 rounded-[10px] bg-[#F8EED6] px-3 py-2 text-sm">
-          แพ็ก{planName}ใส่ได้ {limit} รูป อยากใส่ถึง {maxForType} รูป{' '}
+          {limit === 0 ? `อยากใส่รูปบนป้าย (ได้ถึง ${maxForType} รูป)` : `แพ็ก${planName}ใส่ได้ ${limit} รูป อยากใส่ถึง ${maxForType} รูป`}{' '}
           <Link to={`/host/events/${slug}`} className="font-semibold text-clay-deep underline underline-offset-2">อัปเกรดที่สมุดซอง</Link>
         </p>
       )}

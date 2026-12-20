@@ -17,7 +17,7 @@ function Host({ children }) {
   const loc = useLocation()
   const { status } = useSession()
   if (status === 'loading') return <Loading />
-  if (status === 'out') return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />
+  if (status === 'out') return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   return children
 }
 

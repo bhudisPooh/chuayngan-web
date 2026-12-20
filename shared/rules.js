@@ -4,6 +4,12 @@
 
 // `soon` marks features not built yet: shown as "เร็ว ๆ นี้" so nobody pays for them today.
 export const PLANS = [
+  // Free: the event opens at once, guests are never blocked, but the host sees
+  // only the first 10 transfer names (totals stay complete). Upgrade = full price.
+  {
+    id: 'free', name: 'ฟรี', price: 0, quota: 10, photos: 0, guests: 'เห็นชื่อแขก 10 คนแรก',
+    features: [{ t: 'หน้ารับซองของงาน' }, { t: 'ป้าย QR 5 ขนาด 6 ธีม' }, { t: 'สมุดซอง เห็นชื่อ 10 ซองแรก' }, { t: 'ยอดรวมเห็นครบทุกซอง' }],
+  },
   {
     id: 'basic', name: 'เริ่มต้น', price: 299, quota: 150, photos: 1, guests: 'แขกไม่เกิน 150 คน',
     features: [{ t: 'หน้ารับซองของงาน' }, { t: 'ป้าย QR 5 ขนาด 6 ธีม' }, { t: 'รูปบนป้าย 1 รูป' }, { t: 'สมุดซอง + จดซองกระดาษ' }, { t: 'ส่งออก Excel' }],
@@ -26,8 +32,11 @@ export const MAX_PHOTOS_BY_TYPE = { wedding: 4, ordination: 4, funeral: 1, other
 export const SIGN_THEME_IDS = ['clay', 'sage', 'saffron', 'brick', 'navy', 'slate']
 export const SIGN_SIZE_IDS = ['a6', 'a5', 'tent', 'a4', 'a3']
 
+export const PAID_PLANS = PLANS.filter((p) => p.price > 0)
+export const isFree = (plan) => plan?.price === 0
+
 export function planFor(event) {
-  return PLANS.find((p) => p.id === event?.plan) || PLANS[0]
+  return PLANS.find((p) => p.id === event?.plan) || PAID_PLANS[0]
 }
 
 export function photoLimit(event) {

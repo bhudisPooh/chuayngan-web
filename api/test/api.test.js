@@ -244,6 +244,28 @@ describe('โควตาแขก', () => {
     assert.equal((await a.post(`/api/events/${unpaid.slug}/upgrade`).send({ method: 'promptpay', plan: 'premium' })).status, 409)
   })
 
+  test('แพ็กฟรี: เปิดรับซองทันที เห็นชื่อ 10 คนแรก อัปเกรดจ่ายเต็มราคา', async () => {
+    const e = (await a.post('/api/events').send(wedding({ plan: 'free' }))).body
+    assert.equal(e.paid, true)
+    assert.equal((await request(app).get(`/api/public/events/${e.slug}`)).body.open, true)
+    assert.equal((await a.post(`/api/events/${e.slug}/checkout`).send({ method: 'promptpay' })).status, 409)
+    assert.equal((await a.patch(`/api/events/${e.slug}`).send({ photos: [{ id: 'p1', src: 'data:image/jpeg;base64,AAAA', x: 50, y: 50 }] })).status, 400)
+
+    await addTransfers(db, e.slug, 12)
+    const book = (await a.get(`/api/events/${e.slug}/gifts`)).body
+    assert.equal(book.total, 1200)
+    assert.equal(book.quota.near, true)
+    assert.equal(book.quota.hidden, 2)
+    assert.equal((await a.get(`/api/events/${e.slug}/export.csv`)).status, 402)
+
+    const up = await a.post(`/api/events/${e.slug}/upgrade`).send({ method: 'promptpay', plan: 'basic' })
+    assert.equal(up.status, 201)
+    assert.equal(up.body.amount, 299)
+    assert.equal((await a.get(`/api/events/${e.slug}/gifts`)).body.quota.hidden, 0)
+    // "free" is never something you pay for.
+    assert.equal((await a.post(`/api/events/${e.slug}/upgrade`).send({ method: 'promptpay', plan: 'free' })).status, 400)
+  })
+
   test('ลบซองได้เฉพาะในงานของตัวเอง', async () => {
     const e = await paidEvent(a)
     const g = (await a.post(`/api/events/${e.slug}/gifts`).send({ name: 'ลบ', amount: 1 })).body

@@ -33,5 +33,5 @@ export function pageState({ loading, error, reload }, { bare = false } = {}) {
 
 function ToLogin() {
   const loc = useLocation()
-  return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />
+  return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
 }

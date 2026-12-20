@@ -45,7 +45,7 @@ export async function fakeApi(page, data, { signedIn = true } = {}) {
 
     if (p === '/api/events') {
       if (m === 'POST') {
-        const e = { ...body, slug: `${body.type}-${String(++state.seq).padStart(8, '0')}`, paid: false, createdAt: Date.now(), photos: [] }
+        const e = { ...body, slug: `${body.type}-${String(++state.seq).padStart(8, '0')}`, paid: body.plan === 'free', createdAt: Date.now(), photos: [] }
         state.events.push(e)
         return json(route, 201, eventOut(e))
       }
