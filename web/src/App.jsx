@@ -9,12 +9,15 @@ import Checkout from './pages/Checkout.jsx'
 import Login from './pages/Login.jsx'
 import { Privacy, Terms } from './pages/Legal.jsx'
 import NotFound from './pages/NotFound.jsx'
-import { getSession } from './lib/session.js'
+import { Loading } from './components/PageState.jsx'
+import { useSession } from './lib/session.jsx'
 
-// Host pages need a signed-in host; guests never do.
+// Host pages need a signed-in host; guests never do. The API checks again on every call.
 function Host({ children }) {
   const loc = useLocation()
-  if (!getSession()) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />
+  const { status } = useSession()
+  if (status === 'loading') return <Loading />
+  if (status === 'out') return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />
   return children
 }
 

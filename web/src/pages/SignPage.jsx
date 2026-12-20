@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { getEvent, updateEvent } from '../lib/store.js'
 import { EVENT_TYPES, SIGN_THEMES, SIGN_SIZES, themeFor, sizeFor, photoLimit, planFor } from '../lib/eventTypes.js'
 import { PhotoPanel } from '../components/SignPhotos.jsx'
 import { SignSheet, TentFace } from '../components/SignSheet.jsx'
-import NotFound from './NotFound.jsx'
+import { pageState } from '../components/PageState.jsx'
+import { api, errorText } from '../lib/api.js'
+import { useLoad } from '../lib/useLoad.js'
 
 const DECOR_NAMES = { jasmine: 'พวงมะลิ', lotus: 'ดอกบัว', dots: 'จุดเรียบ' }
 const PX_PER_CM = 560 / 14.8
@@ -57,9 +58,11 @@ function SizePicker({ size, onPick }) {
 // Printable sign. The QR opens the guest page, not a fixed PromptPay amount.
 export default function SignPage() {
   const { slug } = useParams()
-  const [event, setEvent] = useState(() => getEvent(slug))
+  const load = useLoad(() => api.event(slug), [slug])
   const [draft, setDraft] = useState(null) // live preview while dragging a photo
-  if (!event) return <NotFound />
+  const wait = pageState(load)
+  if (wait) return wait
+  const event = load.data
   const t = EVENT_TYPES[event.type] || EVENT_TYPES.other
   const theme = themeFor(event)
   const size = sizeFor(event)
@@ -72,21 +75,22 @@ export default function SignPage() {
   const qrPx = size.tent ? (shown.length ? 170 : 196) : (shown.length ? 176 : 220) * size.zoom
   const qrCm = (qrPx / PX_PER_CM).toFixed(1)
 
-  function pick(id) {
-    setEvent(updateEvent(slug, { signTheme: id }))
-  }
-  function pickSize(s) {
-    setEvent(updateEvent(slug, { signSize: s.id }))
-  }
-  function savePhotos(list) {
+  // Show the change at once, save in the background, and roll back if the save fails.
+  async function save(patch) {
+    const before = load.data
+    load.setData({ ...before, ...patch })
     try {
-      setEvent(updateEvent(slug, { photos: list }))
-      setDraft(null)
-    } catch {
-      // localStorage full: keep what was saved before
-      setDraft(null)
-      toast.error('พื้นที่เก็บรูปในเครื่องเต็ม ลองลบรูปอื่นก่อน')
+      load.setData(await api.updateEvent(slug, patch))
+    } catch (e) {
+      load.setData(before)
+      toast.error(errorText(e))
     }
+  }
+  const pick = (id) => save({ signTheme: id })
+  const pickSize = (s) => save({ signSize: s.id })
+  async function savePhotos(list) {
+    await save({ photos: list })
+    setDraft(null)
   }
 
   return (

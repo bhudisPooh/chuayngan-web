@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test'
+import { fakeApi } from './fakeApi.js'
 
 // Golden tests: render each screen in a fixed state and compare it with the
 // approved image. A failure means the screen changed; if the change is wanted,
 // update the images with `npm run test:golden:update` and review the diff.
 
 const NOW = new Date('2027-02-14T10:00:00+07:00')
-const KEY = 'chuayngan:v1'
 const t = (min) => NOW.getTime() - min * 60e3
 
 // Fixed data so names, totals and times never drift between runs.
@@ -38,17 +38,11 @@ function demoData({ plan = 'standard', transfers = null, type = 'wedding', photo
   }
 }
 
-// signedIn: host pages need the (demo) host session; pass false to test the login page.
+// Each test gets its own fake API holding `data`. signedIn: host pages need a
+// signed-in host; pass false to test the login page.
 async function open(page, path, data = demoData(), { signedIn = true } = {}) {
   await page.clock.setFixedTime(NOW)
-  await page.addInitScript(([k, v, signedIn]) => {
-    // Seed once per test; later reloads keep what the page saved.
-    if (!sessionStorage.getItem('golden-seeded')) {
-      localStorage.setItem(k, v)
-      if (signedIn) localStorage.setItem('chuayngan:session', JSON.stringify({ name: 'เจ้าภาพทดลอง', via: 'demo', at: 0 }))
-      sessionStorage.setItem('golden-seeded', '1')
-    }
-  }, [KEY, JSON.stringify(data), signedIn])
+  await fakeApi(page, data, { signedIn })
   await page.goto(path)
   // Web fonts change line heights; wait until every font has actually arrived.
   await page.waitForLoadState('networkidle')
@@ -156,7 +150,8 @@ test.describe('หน้าแขก', () => {
 
 test.describe('ฝั่งเจ้าภาพ', () => {
   test('รายการงาน', async ({ page }) => {
-    await open(page, '/host/events')
+    await open(page, '/host')
+    await expect(page.getByRole('heading', { name: 'งานของฉัน' })).toBeVisible()
     await shot(page, 'host-events')
   })
 

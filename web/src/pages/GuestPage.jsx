@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import toast from 'react-hot-toast'
-import { getEvent, addGift } from '../lib/store.js'
+import { api, errorText } from '../lib/api.js'
+import { useLoad } from '../lib/useLoad.js'
+import { shrinkPhoto } from '../lib/image.js'
+import { pageState } from '../components/PageState.jsx'
 import { EVENT_TYPES, themeFor } from '../lib/eventTypes.js'
 import { promptpayPayload, maskPromptpay } from '../lib/promptpay.js'
 import { baht, thaiDate } from '../lib/format.js'
 import FlapHeader from '../components/FlapHeader.jsx'
 import { Seal } from '../components/Logo.jsx'
 import { LegalLinks } from '../components/Layout.jsx'
-import NotFound from './NotFound.jsx'
 
 const AMOUNTS = [100, 300, 500, 1000, 2000, 5000]
 
@@ -32,18 +34,21 @@ function BackBtn({ onClick }) {
 // Guest flow, mobile first and large type: 1 name+wish → 2 pay → 3 slip → done.
 export default function GuestPage() {
   const { slug } = useParams()
-  const event = useMemo(() => getEvent(slug), [slug])
+  const load = useLoad(() => api.publicEvent(slug), [slug])
   const [step, setStep] = useState(1)
   const [name, setName] = useState('')
   const [message, setMessage] = useState('')
   const [amount, setAmount] = useState('')
   const [slip, setSlip] = useState(null)
+  const [sending, setSending] = useState(false)
 
-  if (!event) return <NotFound />
+  const wait = pageState(load, { bare: true })
+  if (wait) return wait
+  const event = load.data
   const t = EVENT_TYPES[event.type] || EVENT_TYPES.other
   const theme = themeFor(event)
   // Not paid yet: the host made the event but the service fee is still due.
-  if (event.paid === false) {
+  if (!event.open) {
     return (
       <div className="min-h-screen bg-cream text-[17px]">
         <div className="mx-auto max-w-[480px]">
@@ -64,17 +69,36 @@ export default function GuestPage() {
   const amt = Number(amount) || 0
   const payload = promptpayPayload(event.promptpay, amt)
 
-  function onSlip(e) {
+  async function onSlip(e) {
     const file = e.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) return toast.error('กรุณาเลือกรูปสลิป')
-    setSlip({ url: URL.createObjectURL(file), name: file.name })
+    try {
+      // Phone photos are several MB; a 1200px JPEG keeps the slip readable and small.
+      setSlip({ url: await shrinkPhoto(file), name: file.name })
+    } catch {
+      // The browser could not redraw it: send the file as it is when it is already small.
+      if (/^image\/(jpeg|png|webp)$/.test(file.type) && file.size <= 1.4 * 1024 * 1024) {
+        const url = await new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(file) })
+        setSlip({ url, name: file.name })
+      } else {
+        toast.error('เปิดรูปนี้ไม่ได้ ลองแคปหน้าจอสลิปแล้วเลือกใหม่')
+      }
+    }
   }
 
-  function submit() {
-    // TODO: send the slip to the API for verification instead of trusting the typed amount.
-    addGift(event.slug, { name: name.trim(), message: message.trim(), amount: amt, method: 'transfer' })
-    setStep(4)
+  async function submit() {
+    if (sending) return
+    setSending(true)
+    try {
+      // TODO: verify the slip with a slip-check service instead of trusting the typed amount.
+      await api.sendGift(event.slug, { name: name.trim(), message: message.trim(), amount: amt, slip: slip.url })
+      setStep(4)
+    } catch (e) {
+      toast.error(errorText(e))
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -190,7 +214,7 @@ export default function GuestPage() {
             )}
             <div className="flex gap-2.5">
               <BackBtn onClick={() => setStep(2)} />
-              <button className="btn-primary min-h-[60px] flex-1 text-xl disabled:bg-[#D9CFC3] disabled:opacity-100 disabled:shadow-none" disabled={!slip} onClick={submit}>ส่งซอง</button>
+              <button className="btn-primary min-h-[60px] flex-1 text-xl disabled:bg-[#D9CFC3] disabled:opacity-100 disabled:shadow-none" disabled={!slip || sending} onClick={submit}>{sending ? 'กำลังส่ง…' : 'ส่งซอง'}</button>
             </div>
           </section>
         )}

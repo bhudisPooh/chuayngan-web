@@ -1,0 +1,40 @@
+// All settings come from the environment (see .env.example). Secrets are never logged.
+const env = process.env
+const bool = (v) => v === '1' || v === 'true'
+
+export const config = {
+  env: env.NODE_ENV || 'development',
+  port: Number(env.PORT || 8787),
+  // postgres://… for Supabase; anything else is a PGlite path (file:./data/dev) or memory://
+  databaseUrl: env.DATABASE_URL || 'file:./data/dev',
+  // The web app's origin: login redirects back here, and cookies are scoped to it.
+  appOrigin: env.APP_ORIGIN || 'http://localhost:5174',
+  cookieSecure: env.COOKIE_SECURE ? bool(env.COOKIE_SECURE) : env.NODE_ENV === 'production',
+  // Lets the "LINE" button sign in a demo host without LINE. Never in production.
+  devLogin: env.DEV_LOGIN ? bool(env.DEV_LOGIN) : env.NODE_ENV !== 'production',
+  line: {
+    channelId: env.LINE_CHANNEL_ID || '',
+    channelSecret: env.LINE_CHANNEL_SECRET || '',
+    callbackUrl: env.LINE_CALLBACK_URL || 'http://localhost:5174/auth/line/callback',
+  },
+  // demo: payments succeed at once without money. omise: real charges.
+  paymentMode: env.PAYMENT_MODE || 'demo',
+  omise: {
+    secretKey: env.OMISE_SECRET_KEY || '',
+    publicKey: env.OMISE_PUBLIC_KEY || '',
+  },
+}
+
+// Refuse to run a production server that would let anyone in or skip payment.
+export function checkConfig(c = config) {
+  const problems = []
+  if (c.env === 'production') {
+    if (c.devLogin) problems.push('DEV_LOGIN must be off in production')
+    if (c.paymentMode !== 'omise') problems.push('PAYMENT_MODE must be omise in production')
+    if (!/^postgres/.test(c.databaseUrl)) problems.push('DATABASE_URL must point at Postgres in production')
+    if (!c.cookieSecure) problems.push('COOKIE_SECURE must be on in production')
+  }
+  if (!c.devLogin && !(c.line.channelId && c.line.channelSecret)) problems.push('LINE_CHANNEL_ID and LINE_CHANNEL_SECRET are needed when DEV_LOGIN is off')
+  if (c.paymentMode === 'omise' && !c.omise.secretKey) problems.push('OMISE_SECRET_KEY is needed when PAYMENT_MODE=omise')
+  return problems
+}

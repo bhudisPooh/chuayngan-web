@@ -1,6 +1,5 @@
-// Phone photos are 3-5 MB; localStorage holds about 5 MB in total.
-// Shrink to 1200px on the long side (enough for an A5 print) and re-encode as JPEG.
-// TODO: upload the original to Supabase Storage once the API exists.
+// Phone photos are 3-5 MB. Shrink to 1200px on the long side (enough for an A5
+// print or a readable slip) and re-encode as JPEG before sending to the API.
 export async function shrinkPhoto(file, maxSide = 1200, quality = 0.82) {
   if (!file.type.startsWith('image/')) throw new Error('not-image')
   const bitmap = await createImageBitmap(file)

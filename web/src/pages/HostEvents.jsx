@@ -1,11 +1,16 @@
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout.jsx'
-import { listEvents, listGifts } from '../lib/store.js'
+import { pageState } from '../components/PageState.jsx'
 import { EVENT_TYPES, themeFor } from '../lib/eventTypes.js'
 import { baht, thaiDate } from '../lib/format.js'
+import { api } from '../lib/api.js'
+import { useLoad } from '../lib/useLoad.js'
 
 export default function HostEvents() {
-  const events = listEvents()
+  const load = useLoad(() => api.events(), [])
+  const wait = pageState(load)
+  if (wait) return wait
+  const events = load.data
   return (
     <Layout>
       <div className="mx-auto max-w-3xl px-[max(5vw,16px)] py-10">
@@ -18,8 +23,6 @@ export default function HostEvents() {
         )}
         <ul className="space-y-3">
           {events.map((e) => {
-            const gifts = listGifts(e.slug)
-            const total = gifts.reduce((s, g) => s + g.amount, 0)
             const t = EVENT_TYPES[e.type] || EVENT_TYPES.other
             const theme = themeFor(e)
             return (
@@ -32,8 +35,8 @@ export default function HostEvents() {
                     {e.paid === false && <span className="mt-1 inline-block rounded-full bg-[#F6E1DA] px-2.5 py-0.5 text-xs font-bold text-clay-deep">รอชำระค่าบริการ</span>}
                   </div>
                   <div className="text-right">
-                    <div className="font-display text-2xl">{baht(total)}</div>
-                    <div className="text-sm text-muted">{gifts.length} ซอง</div>
+                    <div className="font-display text-2xl">{baht(e.total)}</div>
+                    <div className="text-sm text-muted">{e.giftCount} ซอง</div>
                   </div>
                 </Link>
               </li>

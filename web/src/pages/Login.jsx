@@ -1,7 +1,11 @@
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import toast from 'react-hot-toast'
 import Logo from '../components/Logo.jsx'
 import { LegalLinks } from '../components/Layout.jsx'
-import { getSession, signInDemo } from '../lib/session.js'
+import { Loading } from '../components/PageState.jsx'
+import { useSession } from '../lib/session.jsx'
+import { api, errorText } from '../lib/api.js'
 
 // Only allow redirects inside the host area, never to another site.
 const safeNext = (n) => (n && n.startsWith('/host') ? n : '/host')
@@ -19,12 +23,36 @@ export default function Login() {
   const nav = useNavigate()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
-  if (getSession()) return <Navigate to={next} replace />
+  const { status, refresh } = useSession()
+  const [opts, setOpts] = useState(null)
+  const [busy, setBusy] = useState(false)
 
-  function line() {
-    // TODO: redirect to the API's /auth/line, which runs LINE Login and sets the session cookie.
-    signInDemo()
-    nav(next, { replace: true })
+  useEffect(() => {
+    api.options().then(setOpts, () => setOpts({ login: { line: false, dev: false } }))
+  }, [])
+  useEffect(() => {
+    if (params.get('error') === 'line') toast.error('เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองใหม่อีกครั้ง')
+  }, [params])
+
+  if (status === 'loading' || !opts) return <Loading bare />
+  if (status === 'in') return <Navigate to={next} replace />
+  const demo = !opts.login.line && opts.login.dev
+
+  async function line() {
+    // Real LINE Login: the API runs the OAuth round trip and sets an httpOnly cookie.
+    if (opts.login.line) {
+      window.location.assign(`/auth/line?next=${encodeURIComponent(next)}`)
+      return
+    }
+    setBusy(true)
+    try {
+      await api.devLogin()
+      await refresh()
+      nav(next, { replace: true })
+    } catch (e) {
+      toast.error(errorText(e))
+      setBusy(false)
+    }
   }
 
   return (
@@ -34,11 +62,12 @@ export default function Login() {
         <div className="card w-full max-w-[420px] p-8 text-center">
           <h1 className="font-display text-[34px] font-normal leading-tight">เข้าสู่ระบบเจ้าภาพ</h1>
           <p className="mt-2 text-muted">ใช้บัญชี LINE ที่มีอยู่แล้ว ไม่ต้องสมัครหรือจำรหัสผ่าน</p>
-          <button type="button" onClick={line}
-            className="mt-7 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-[14px] bg-[#06C755] text-lg font-bold text-white hover:bg-[#05B34C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+          <button type="button" onClick={line} disabled={busy || !(opts.login.line || opts.login.dev)}
+            className="mt-7 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-[14px] bg-[#06C755] text-lg font-bold text-white hover:bg-[#05B34C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60">
             <LineIcon /> เข้าสู่ระบบด้วย LINE
           </button>
-          <p className="mt-2 text-xs text-muted">โหมดทดลอง: ยังไม่เชื่อม LINE จริง กดแล้วเข้าเป็นเจ้าภาพทดลอง</p>
+          {demo && <p className="mt-2 text-xs text-muted">โหมดทดลอง: ยังไม่เชื่อม LINE จริง กดแล้วเข้าเป็นเจ้าภาพทดลอง</p>}
+          {!opts.login.line && !opts.login.dev && <p className="mt-2 text-xs text-clay-dark">ระบบเข้าสู่ระบบยังไม่พร้อม ลองใหม่ภายหลัง</p>}
           <ul className="mt-7 space-y-2 text-left text-[15px]">
             <li className="flex gap-2.5"><span aria-hidden="true" className="text-sage-dark">✓</span>เราเห็นแค่ชื่อและรูปโปรไฟล์ LINE ไม่เห็นแชตหรือเพื่อน</li>
             <li className="flex gap-2.5"><span aria-hidden="true" className="text-sage-dark">✓</span>แจ้งเตือนซองเข้าทาง LINE ได้ในอนาคต</li>

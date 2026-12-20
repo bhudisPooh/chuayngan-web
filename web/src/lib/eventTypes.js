@@ -96,50 +96,5 @@ export const themeFor = (event) =>
   SIGN_THEMES.find((t) => t.id === event?.signTheme) ||
   SIGN_THEMES.find((t) => t.id === (EVENT_TYPES[event?.type] || EVENT_TYPES.other).theme)
 
-export const PLANS = [
-  // `soon` marks features not built yet: shown as "เร็ว ๆ นี้" so nobody pays for them today.
-  {
-    id: 'basic', name: 'เริ่มต้น', price: 299, quota: 150, photos: 1, guests: 'แขกไม่เกิน 150 คน',
-    features: [{ t: 'หน้ารับซองของงาน' }, { t: 'ป้าย QR 5 ขนาด 6 ธีม' }, { t: 'รูปบนป้าย 1 รูป' }, { t: 'สมุดซอง + จดซองกระดาษ' }, { t: 'ส่งออก Excel' }],
-  },
-  {
-    id: 'standard', name: 'มาตรฐาน', price: 590, quota: 500, photos: 3, guests: 'แขกไม่เกิน 500 คน', popular: true,
-    features: [{ t: 'ทุกอย่างในแพ็กเริ่มต้น' }, { t: 'รูปบนป้าย 3 รูป' }, { t: 'ตรวจสลิปอัตโนมัติ', soon: true }, { t: 'ส่งข้อความขอบคุณแขก', soon: true }],
-  },
-  {
-    id: 'premium', name: 'พรีเมียม', price: 990, quota: Infinity, photos: 4, guests: 'ไม่จำกัดแขก',
-    features: [{ t: 'ทุกอย่างในแพ็กมาตรฐาน' }, { t: 'รูปบนป้าย 4 รูป' }, { t: 'งานหลายคืน (สวด 3/5/7 คืน)', soon: true }, { t: 'ผู้ช่วยดูแลหลายคน', soon: true }],
-  },
-]
-
-export const NEAR_QUOTA = 0.8
-
-// Photos on the sign: the plan sets how many, the event type can lower it
-// (a funeral sign carries one portrait only).
-export function photoLimit(event) {
-  const type = EVENT_TYPES[event?.type] || EVENT_TYPES.other
-  return Math.min(planFor(event).photos, type.maxPhotos)
-}
-
-export function planFor(event) {
-  return PLANS.find((p) => p.id === event?.plan) || PLANS[0]
-}
-
-// Guests never get blocked: over-quota envelopes are still accepted, and the
-// total always counts them. Only the names past the quota stay hidden from the
-// host until they upgrade. Paper envelopes the host typed in never count.
-export function quotaStatus(event, gifts) {
-  const plan = planFor(event)
-  const transfers = gifts.filter((g) => g.method === 'transfer').sort((a, b) => a.createdAt - b.createdAt)
-  const locked = new Set(transfers.slice(plan.quota === Infinity ? transfers.length : plan.quota).map((g) => g.id))
-  const used = transfers.length
-  return {
-    plan,
-    used,
-    quota: plan.quota,
-    locked,
-    over: locked.size > 0,
-    near: plan.quota !== Infinity && used >= Math.ceil(plan.quota * NEAR_QUOTA),
-    upgrades: PLANS.filter((p) => p.price > plan.price).map((p) => ({ ...p, diff: p.price - plan.price })),
-  }
-}
+// Prices, quotas and photo limits live in /shared so the API enforces the same numbers.
+export { PLANS, NEAR_QUOTA, planFor, photoLimit, quotaStatus } from '@shared/rules.js'

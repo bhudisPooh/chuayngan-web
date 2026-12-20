@@ -1,0 +1,401 @@
+import { test, describe, before } from 'node:test'
+import assert from 'node:assert/strict'
+import request from 'supertest'
+import { setup, agent, signedIn, otherHost, wedding, paidEvent, addTransfers, PNG } from './helpers.js'
+import { checkConfig } from '../src/config.js'
+
+describe('ระบบพื้นฐาน', () => {
+  let app
+  before(async () => ({ app } = await setup()))
+
+  test('health', async () => {
+    const r = await request(app).get('/api/health')
+    assert.equal(r.status, 200)
+    assert.deepEqual(r.body, { ok: true })
+  })
+
+  test('หน้าเจ้าภาพต้องเข้าสู่ระบบ', async () => {
+    const r = await request(app).get('/api/events')
+    assert.equal(r.status, 401)
+    assert.equal(r.body.error, 'sign_in_required')
+  })
+
+  test('คำขอที่เปลี่ยนข้อมูลโดยไม่มี header ถูกปฏิเสธ (กัน CSRF)', async () => {
+    const r = await request(app).post('/auth/dev-login')
+    assert.equal(r.status, 403)
+    assert.equal(r.body.error, 'bad_origin')
+  })
+
+  test('เข้าสู่ระบบทดลอง ได้ cookie httpOnly และ /api/me', async () => {
+    const a = agent(app)
+    const r = await a.post('/auth/dev-login')
+    assert.equal(r.status, 200)
+    const cookie = r.headers['set-cookie'].join(';')
+    assert.match(cookie, /cn_session=/)
+    assert.match(cookie, /HttpOnly/i)
+    assert.match(cookie, /SameSite=Lax/i)
+    const me = await a.get('/api/me')
+    assert.equal(me.body.name, 'เจ้าภาพทดลอง')
+  })
+
+  test('ออกจากระบบแล้ว session ใช้ไม่ได้อีก', async () => {
+    const a = await signedIn(app)
+    assert.equal((await a.get('/api/me')).status, 200)
+    await a.post('/auth/logout')
+    assert.equal((await a.get('/api/me')).status, 401)
+  })
+
+  test('ปิดเข้าสู่ระบบทดลองได้', async () => {
+    const { app: prod } = await setup({ devLogin: false })
+    const r = await agent(prod).post('/auth/dev-login')
+    assert.equal(r.status, 404)
+  })
+})
+
+describe('งาน', () => {
+  let app, db, a
+  before(async () => {
+    ;({ app, db } = await setup())
+    a = await signedIn(app)
+  })
+
+  test('สร้างงาน: ยังไม่จ่าย เก็บพร้อมเพย์เป็นตัวเลขล้วน', async () => {
+    const r = await a.post('/api/events').send(wedding())
+    assert.equal(r.status, 201)
+    assert.match(r.body.slug, /^wedding-[0-9a-f]{8}$/)
+    assert.equal(r.body.paid, false)
+    assert.equal(r.body.promptpay, '0812345678')
+    assert.equal(r.body.date, '2027-02-14')
+  })
+
+  test('ข้อมูลผิดได้ 400 พร้อมบอกช่องที่ผิด', async () => {
+    const r = await a.post('/api/events').send(wedding({ promptpay: '12345', plan: 'gold' }))
+    assert.equal(r.status, 400)
+    const paths = r.body.details.map((d) => d.path)
+    assert.ok(paths.includes('promptpay'))
+    assert.ok(paths.includes('plan'))
+  })
+
+  test('รายการงานมียอดรวม', async () => {
+    const e = await paidEvent(a)
+    await a.post(`/api/events/${e.slug}/gifts`).send({ name: 'ป้า', amount: 500 })
+    const list = (await a.get('/api/events')).body
+    const row = list.find((x) => x.slug === e.slug)
+    assert.equal(row.total, 500)
+    assert.equal(row.giftCount, 1)
+  })
+
+  test('งานของคนอื่นเหมือนไม่มีอยู่', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const b = await otherHost(db, app)
+    assert.equal((await b.get(`/api/events/${e.slug}`)).status, 404)
+    assert.equal((await b.get(`/api/events/${e.slug}/gifts`)).status, 404)
+    assert.equal((await b.patch(`/api/events/${e.slug}`).send({ title: 'ยึด' })).status, 404)
+    assert.ok(!(await b.get('/api/events')).body.some((x) => x.slug === e.slug))
+  })
+
+  test('แก้ข้อมูลงานได้ แต่แก้แพ็กเองไม่ได้', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const ok = await a.patch(`/api/events/${e.slug}`).send({ title: 'ชื่อใหม่', signTheme: 'sage', signSize: 'tent' })
+    assert.equal(ok.status, 200)
+    assert.equal(ok.body.title, 'ชื่อใหม่')
+    assert.equal(ok.body.signSize, 'tent')
+    const no = await a.patch(`/api/events/${e.slug}`).send({ plan: 'premium' })
+    assert.equal(no.status, 400)
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.plan, 'basic')
+  })
+
+  test('รูปบนป้ายจำกัดตามแพ็ก และงานศพได้ 1 รูป', async () => {
+    const photo = (id) => ({ id, src: PNG, x: 50, y: 50 })
+    const basic = (await a.post('/api/events').send(wedding())).body
+    assert.equal((await a.patch(`/api/events/${basic.slug}`).send({ photos: [photo('a1'), photo('a2')] })).status, 400)
+    assert.equal((await a.patch(`/api/events/${basic.slug}`).send({ photos: [photo('a1')] })).status, 200)
+
+    const funeral = (await a.post('/api/events').send(wedding({ type: 'funeral', plan: 'premium' }))).body
+    const r = await a.patch(`/api/events/${funeral.slug}`).send({ photos: [photo('b1'), photo('b2')] })
+    assert.equal(r.status, 400)
+    assert.equal(r.body.details.limit, 1)
+  })
+
+  test('รูปที่ไม่ใช่รูปภาพถูกปฏิเสธ', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const r = await a.patch(`/api/events/${e.slug}`).send({ photos: [{ id: 'x1', src: 'data:text/html;base64,PHNjcmlwdD4=', x: 0, y: 0 }] })
+    assert.equal(r.status, 400)
+  })
+})
+
+describe('แขกใส่ซอง', () => {
+  let app, a
+  before(async () => {
+    ;({ app } = await setup())
+    a = await signedIn(app)
+  })
+
+  test('งานที่ยังไม่จ่าย: แขกเห็นว่ายังไม่เปิด และใส่ซองไม่ได้', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const pub = await request(app).get(`/api/public/events/${e.slug}`)
+    assert.equal(pub.body.open, false)
+    const r = await request(app).post(`/api/public/events/${e.slug}/gifts`).set('x-requested-with', 'chuayngan').send({ name: 'ก', amount: 100 })
+    assert.equal(r.status, 409)
+    assert.equal(r.body.error, 'event_not_open')
+  })
+
+  test('หน้าแขกไม่เปิดเผยสมุดซองหรือข้อมูลเจ้าภาพที่ไม่จำเป็น', async () => {
+    const e = await paidEvent(a)
+    const pub = (await request(app).get(`/api/public/events/${e.slug}`)).body
+    assert.equal(pub.open, true)
+    assert.equal(pub.promptpay, '0812345678')
+    assert.deepEqual(Object.keys(pub).sort(), ['accountName', 'date', 'hosts', 'open', 'promptpay', 'signTheme', 'slug', 'title', 'type', 'venue'].filter((k) => k in pub).sort())
+    assert.equal(pub.gifts, undefined)
+    assert.equal(pub.plan, undefined)
+  })
+
+  test('แขกใส่ซองพร้อมสลิป เจ้าภาพเห็นในสมุดและเปิดสลิปได้', async () => {
+    const e = await paidEvent(a)
+    const g = await request(app).post(`/api/public/events/${e.slug}/gifts`).set('x-requested-with', 'chuayngan')
+      .send({ name: 'น้องบี', message: 'ยินดีด้วย', amount: 1000, slip: PNG })
+    assert.equal(g.status, 201)
+    const book = (await a.get(`/api/events/${e.slug}/gifts`)).body
+    assert.equal(book.total, 1000)
+    const row = book.gifts.find((x) => x.id === g.body.id)
+    assert.equal(row.name, 'น้องบี')
+    assert.equal(row.hasSlip, true)
+    const slip = await a.get(`/api/events/${e.slug}/gifts/${g.body.id}/slip`)
+    assert.equal(slip.status, 200)
+    assert.equal(slip.headers['content-type'], 'image/png')
+    assert.match(slip.headers['cache-control'], /no-store/)
+    // Someone without the session gets nothing.
+    assert.equal((await request(app).get(`/api/events/${e.slug}/gifts/${g.body.id}/slip`)).status, 401)
+  })
+
+  test('ยอดติดลบหรือไม่มีชื่อถูกปฏิเสธ', async () => {
+    const e = await paidEvent(a)
+    const post = (b) => request(app).post(`/api/public/events/${e.slug}/gifts`).set('x-requested-with', 'chuayngan').send(b)
+    assert.equal((await post({ name: 'ก', amount: -5 })).status, 400)
+    assert.equal((await post({ name: '', amount: 100 })).status, 400)
+    assert.equal((await post({ name: 'ก', amount: 100.001 })).status, 400)
+  })
+
+  test('งานที่ไม่มีอยู่ได้ 404', async () => {
+    assert.equal((await request(app).get('/api/public/events/nope-0000')).status, 404)
+  })
+})
+
+describe('โควตาแขก', () => {
+  let app, db, a
+  before(async () => {
+    ;({ app, db } = await setup())
+    a = await signedIn(app)
+  })
+
+  test('ใกล้เต็มที่ 80%: แจ้งเตือน แต่ยังเห็นทุกชื่อ', async () => {
+    const e = await paidEvent(a)
+    await addTransfers(db, e.slug, 120)
+    const book = (await a.get(`/api/events/${e.slug}/gifts`)).body
+    assert.equal(book.quota.near, true)
+    assert.equal(book.quota.over, false)
+    assert.ok(book.gifts.every((g) => g.name))
+  })
+
+  test('เกินโควตา: ยอดรวมครบ แต่ชื่อที่เกินไม่ออกจาก server', async () => {
+    const e = await paidEvent(a)
+    await addTransfers(db, e.slug, 152)
+    const book = (await a.get(`/api/events/${e.slug}/gifts`)).body
+    assert.equal(book.total, 15200)
+    assert.equal(book.quota.hidden, 2)
+    const locked = book.gifts.filter((g) => g.locked)
+    assert.equal(locked.length, 2)
+    assert.ok(locked.every((g) => g.name === null && g.message === null))
+    // The oldest 150 stay visible; the two newest are the hidden ones.
+    assert.deepEqual(locked.map((g) => book.gifts.indexOf(g)), [150, 151])
+    assert.equal((await a.get(`/api/events/${e.slug}/export.csv`)).status, 402)
+  })
+
+  test('ซองกระดาษไม่นับโควตา', async () => {
+    const e = await paidEvent(a)
+    await addTransfers(db, e.slug, 150)
+    for (let i = 0; i < 5; i++) await a.post(`/api/events/${e.slug}/gifts`).send({ name: `ญาติ ${i}`, amount: 200 })
+    const book = (await a.get(`/api/events/${e.slug}/gifts`)).body
+    assert.equal(book.quota.used, 150)
+    assert.equal(book.quota.over, false)
+    assert.equal(book.gifts.length, 155)
+  })
+
+  test('อัปเกรดจ่ายแค่ส่วนต่าง แล้วชื่อทั้งหมดเปิด และส่งออกได้', async () => {
+    const e = await paidEvent(a)
+    await addTransfers(db, e.slug, 152)
+    const up = await a.post(`/api/events/${e.slug}/upgrade`).send({ method: 'promptpay', plan: 'standard' })
+    assert.equal(up.status, 201)
+    assert.equal(up.body.amount, 291)
+    assert.equal(up.body.status, 'paid')
+    const book = (await a.get(`/api/events/${e.slug}/gifts`)).body
+    assert.equal(book.quota.plan, 'standard')
+    assert.equal(book.quota.hidden, 0)
+    const csv = await a.get(`/api/events/${e.slug}/export.csv`)
+    assert.equal(csv.status, 200)
+    assert.match(csv.headers['content-type'], /text\/csv/)
+    assert.equal(csv.text.split('\r\n').length, 153)
+  })
+
+  test('ลดแพ็กหรืออัปเกรดก่อนจ่ายไม่ได้', async () => {
+    const e = await paidEvent(a, { plan: 'standard' })
+    assert.equal((await a.post(`/api/events/${e.slug}/upgrade`).send({ method: 'promptpay', plan: 'basic' })).status, 400)
+    const unpaid = (await a.post('/api/events').send(wedding())).body
+    assert.equal((await a.post(`/api/events/${unpaid.slug}/upgrade`).send({ method: 'promptpay', plan: 'premium' })).status, 409)
+  })
+
+  test('ลบซองได้เฉพาะในงานของตัวเอง', async () => {
+    const e = await paidEvent(a)
+    const g = (await a.post(`/api/events/${e.slug}/gifts`).send({ name: 'ลบ', amount: 1 })).body
+    const b = await otherHost(db, app)
+    assert.equal((await b.delete(`/api/events/${e.slug}/gifts/${g.id}`)).status, 404)
+    assert.equal((await a.delete(`/api/events/${e.slug}/gifts/${g.id}`)).status, 200)
+    assert.equal((await a.delete(`/api/events/${e.slug}/gifts/${g.id}`)).status, 404)
+  })
+})
+
+describe('ชำระค่าบริการ (โหมดทดลอง)', () => {
+  let app, a
+  before(async () => {
+    ;({ app } = await setup())
+    a = await signedIn(app)
+  })
+
+  test('จ่ายแล้วงานเปิด และจ่ายซ้ำไม่ได้', async () => {
+    const e = (await a.post('/api/events').send(wedding({ plan: 'standard' }))).body
+    const p = await a.post(`/api/events/${e.slug}/checkout`).send({ method: 'promptpay' })
+    assert.equal(p.body.amount, 590)
+    assert.equal(p.body.status, 'paid')
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, true)
+    assert.equal((await a.post(`/api/events/${e.slug}/checkout`).send({ method: 'promptpay' })).status, 409)
+  })
+
+  test('เปลี่ยนแพ็กตอนจ่ายได้ ราคาคิดจาก server', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const p = await a.post(`/api/events/${e.slug}/checkout`).send({ method: 'promptpay', plan: 'premium', amount: 1 })
+    assert.equal(p.body.amount, 990)
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.plan, 'premium')
+  })
+
+  test('จ่ายบัตรต้องมี token จาก Omise.js', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    assert.equal((await a.post(`/api/events/${e.slug}/checkout`).send({ method: 'card' })).status, 400)
+    assert.equal((await a.post(`/api/events/${e.slug}/checkout`).send({ method: 'card', token: '4242424242424242' })).status, 400)
+  })
+})
+
+describe('ชำระค่าบริการ (Omise)', () => {
+  let app, a, charges
+  const fakeOmise = {
+    async createCharge(form) {
+      const c = { id: `chrg_test_${charges.size + 1}`, status: 'pending', metadata: { payment_id: form['metadata[payment_id]'] }, amount: Number(form.amount),
+        source: { scannable_code: { image: { download_uri: 'https://omise.test/qr.png' } } } }
+      charges.set(c.id, c)
+      return c
+    },
+    async getCharge(id) {
+      return charges.get(id) || { id, status: 'failed', metadata: {} }
+    },
+  }
+
+  before(async () => {
+    charges = new Map()
+    ;({ app } = await setup({ paymentMode: 'omise' }, { omise: fakeOmise }))
+    a = await signedIn(app)
+  })
+
+  test('พร้อมเพย์: ได้ QR สถานะรอ แล้วเปิดงานหลัง Omise ยืนยัน', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const p = (await a.post(`/api/events/${e.slug}/checkout`).send({ method: 'promptpay' })).body
+    assert.equal(p.status, 'pending')
+    assert.equal(p.qr, 'https://omise.test/qr.png')
+    const charge = [...charges.values()].at(-1)
+    assert.equal(charge.amount, 29900) // satang
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, false)
+
+    charge.status = 'successful'
+    const poll = (await a.get(`/api/events/${e.slug}/payments/${p.id}`)).body
+    assert.equal(poll.status, 'paid')
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, true)
+  })
+
+  test('webhook ปลอมเปิดงานไม่ได้ เพราะเราถาม Omise เอง', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    await a.post(`/api/events/${e.slug}/checkout`).send({ method: 'promptpay' })
+    const charge = [...charges.values()].at(-1)
+    // Someone posts "it's paid", but Omise still says pending.
+    const r = await request(app).post('/api/webhooks/omise').send({ key: 'charge.complete', data: { id: charge.id, status: 'successful' } })
+    assert.equal(r.status, 200)
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, false)
+
+    charge.status = 'successful'
+    await request(app).post('/api/webhooks/omise').send({ key: 'charge.complete', data: { id: charge.id } })
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, true)
+    // A repeat delivery changes nothing.
+    await request(app).post('/api/webhooks/omise').send({ key: 'charge.complete', data: { id: charge.id } })
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, true)
+  })
+})
+
+describe('LINE Login', () => {
+  let app, calls
+  const fakeFetch = async (url, init) => {
+    calls.push(url)
+    if (url.endsWith('/token')) return new Response(JSON.stringify({ id_token: 'idt' }), { status: 200 })
+    if (url.endsWith('/verify')) {
+      const body = new URLSearchParams(init.body)
+      return new Response(JSON.stringify({ sub: 'U123', name: 'คุณต้น', picture: 'https://line.test/p.jpg', nonce: body.get('nonce') }), { status: 200 })
+    }
+    return new Response('{}', { status: 404 })
+  }
+
+  before(async () => {
+    calls = []
+    ;({ app } = await setup({ devLogin: false }, { fetchImpl: fakeFetch }))
+  })
+
+  test('พาไป LINE แล้วกลับมาเข้าสู่ระบบ ไปหน้าที่ขอไว้', async () => {
+    const a = request.agent(app)
+    const start = await a.get('/auth/line?next=/host/events/abc')
+    assert.equal(start.status, 302)
+    const to = new URL(start.headers.location)
+    assert.equal(to.host, 'access.line.me')
+    assert.equal(to.searchParams.get('client_id'), 'line-id')
+    const state = to.searchParams.get('state')
+
+    const back = await a.get(`/auth/line/callback?code=c1&state=${state}`)
+    assert.equal(back.status, 302)
+    assert.equal(back.headers.location, 'http://web.test/host/events/abc')
+    const me = await a.get('/api/me')
+    assert.equal(me.status, 200)
+    assert.equal(me.body.name, 'คุณต้น')
+  })
+
+  test('state ไม่ตรง ไม่เข้าสู่ระบบ', async () => {
+    const a = request.agent(app)
+    await a.get('/auth/line')
+    const back = await a.get('/auth/line/callback?code=c1&state=forged')
+    assert.equal(back.headers.location, 'http://web.test/login?error=line')
+    assert.equal((await a.get('/api/me')).status, 401)
+  })
+
+  test('next ที่ชี้ออกนอกเว็บถูกเปลี่ยนเป็น /host', async () => {
+    const a = request.agent(app)
+    const start = await a.get('/auth/line?next=https://evil.test/x')
+    const state = new URL(start.headers.location).searchParams.get('state')
+    const back = await a.get(`/auth/line/callback?code=c1&state=${state}`)
+    assert.equal(back.headers.location, 'http://web.test/host')
+  })
+})
+
+describe('ตั้งค่า production', () => {
+  test('ไม่ยอมเปิดถ้ายังเปิดทางลัดไว้', () => {
+    const problems = checkConfig({ env: 'production', devLogin: true, paymentMode: 'demo', databaseUrl: 'file:./x', cookieSecure: false, line: {}, omise: {} })
+    assert.deepEqual(problems.map((p) => p.split(' ')[0]), ['DEV_LOGIN', 'PAYMENT_MODE', 'DATABASE_URL', 'COOKIE_SECURE'])
+  })
+
+  test('ตั้งครบแล้วผ่าน', () => {
+    const problems = checkConfig({ env: 'production', devLogin: false, paymentMode: 'omise', databaseUrl: 'postgres://u:p@h/db', cookieSecure: true, line: { channelId: 'a', channelSecret: 'b' }, omise: { secretKey: 'skey' } })
+    assert.deepEqual(problems, [])
+  })
+})

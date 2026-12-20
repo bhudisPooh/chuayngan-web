@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import toast from 'react-hot-toast'
 import Layout from '../components/Layout.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import UpgradeDialog from '../components/UpgradeDialog.jsx'
-import { getEvent, updateEvent, listGifts, addGift, removeGift } from '../lib/store.js'
-import { EVENT_TYPES, quotaStatus, planFor } from '../lib/eventTypes.js'
-import { baht, thaiDate, thaiTime, downloadCsv } from '../lib/format.js'
-import NotFound from './NotFound.jsx'
+import { pageState } from '../components/PageState.jsx'
+import { EVENT_TYPES, PLANS, planFor } from '../lib/eventTypes.js'
+import { baht, thaiDate, thaiTime } from '../lib/format.js'
+import { api, errorText } from '../lib/api.js'
+import { useLoad } from '../lib/useLoad.js'
 
 const FILTERS = [['all', 'ทั้งหมด'], ['transfer', 'โอน'], ['cash', 'ซองกระดาษ']]
 const TAGS = {
@@ -16,10 +17,28 @@ const TAGS = {
   cash: { label: 'จดเอง', cls: 'bg-[#F5EBD3] text-[#8A6A2E]', dot: 'bg-[#8A6A2E]' },
 }
 
+// The server decides which names are past the quota and never sends them;
+// this rebuilds the shape the page and UpgradeDialog use from its answer.
+function quotaFrom(event, book) {
+  const plan = planFor(event)
+  return {
+    plan,
+    used: book.quota.used,
+    quota: book.quota.quota ?? Infinity,
+    locked: new Set(book.gifts.filter((g) => g.locked).map((g) => g.id)),
+    over: book.quota.over,
+    near: book.quota.near,
+    upgrades: PLANS.filter((p) => p.price > plan.price).map((p) => ({ ...p, diff: p.price - plan.price })),
+  }
+}
+
 export default function HostDashboard() {
   const { slug } = useParams()
-  const [event, setEvent] = useState(() => getEvent(slug))
-  const [gifts, setGifts] = useState(() => listGifts(slug))
+  const nav = useNavigate()
+  const load = useLoad(async () => {
+    const [event, book] = await Promise.all([api.event(slug), api.guestBook(slug)])
+    return { event, book }
+  }, [slug])
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
   const [cash, setCash] = useState({ name: '', amount: '' })
@@ -27,50 +46,58 @@ export default function HostDashboard() {
   const [pendingDel, setPendingDel] = useState(null)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
 
-  if (!event) return <NotFound />
+  const wait = pageState(load)
+  if (wait) return wait
+  const { event, book } = load.data
+  // Newest first, like a guest book you keep writing in.
+  const gifts = [...book.gifts].reverse()
   const t = EVENT_TYPES[event.type] || EVENT_TYPES.other
   const guestUrl = `${window.location.origin}/e/${event.slug}`
-  const total = gifts.reduce((s, g) => s + g.amount, 0)
+  const total = book.total
   const transfer = gifts.filter((g) => g.method === 'transfer').reduce((s, g) => s + g.amount, 0)
   const cashSum = total - transfer
   const pct = total ? Math.round((transfer / total) * 100) : 0
-  const quota = quotaStatus(event, gifts)
+  const quota = quotaFrom(event, book)
   const needle = q.trim().toLowerCase()
   // Hidden names must not leak through search either.
   const shown = gifts
     .filter((g) => filter === 'all' || g.method === filter)
     .filter((g) => !needle || (!quota.locked.has(g.id) && g.name.toLowerCase().includes(needle)))
 
-  function addCash(e) {
+  async function addCash(e) {
     e.preventDefault()
     const amount = Number(cash.amount)
     if (!cash.name.trim() || !(amount > 0)) return toast.error('ใส่ชื่อและจำนวนเงิน')
-    const row = addGift(slug, { name: cash.name.trim(), amount, message: '', method: 'cash' })
-    setGifts(listGifts(slug))
-    setCash({ name: '', amount: '' })
-    setNewId(row.id)
-    if (filter === 'transfer') setFilter('all')
-    toast.success('บันทึกลงสมุดซองแล้ว')
+    try {
+      const row = await api.addCash(slug, { name: cash.name.trim(), amount })
+      await load.reload()
+      setCash({ name: '', amount: '' })
+      setNewId(row.id)
+      if (filter === 'transfer') setFilter('all')
+      toast.success('บันทึกลงสมุดซองแล้ว')
+    } catch (err) {
+      toast.error(errorText(err))
+    }
   }
 
-  function del(g) {
-    removeGift(g.id)
-    setGifts(listGifts(slug))
-    toast.success(`ลบ ${g.name} แล้ว`)
+  async function del(g) {
+    try {
+      await api.removeGift(slug, g.id)
+      await load.reload()
+      toast.success(`ลบ ${g.name} แล้ว`)
+    } catch (err) {
+      toast.error(errorText(err))
+    }
   }
 
   function exportCsv() {
     if (quota.over) return setUpgradeOpen(true)
-    downloadCsv(`${event.title}.csv`, [
-      ['ชื่อ', 'จำนวนเงิน', 'ช่องทาง', 'คำอวยพร', 'เวลา'],
-      ...gifts.map((g) => [g.name, g.amount, g.method === 'cash' ? 'ซองกระดาษ' : 'โอน', g.message, thaiTime(g.createdAt)]),
-    ])
+    // The server builds the file, so hidden names can never end up in it.
+    window.location.assign(api.exportUrl(slug))
   }
 
   function upgrade(p) {
-    // TODO: charge the difference through Omise before switching the plan.
-    setEvent(updateEvent(slug, { plan: p.id }))
-    toast.success(`อัปเกรดเป็นแพ็ก${p.name}แล้ว เห็นรายชื่อครบทุกคน`)
+    nav(`/host/events/${slug}/checkout?upgrade=${p.id}`)
   }
 
   function copy() {
@@ -202,6 +229,7 @@ export default function HostDashboard() {
                           <span className={`h-1.5 w-1.5 rounded-full ${tag.dot}`} />{tag.label}
                         </span>
                         {thaiTime(g.createdAt)}
+                        {g.hasSlip && <a href={api.slipUrl(slug, g.id)} target="_blank" rel="noreferrer" className="underline underline-offset-2">ดูสลิป</a>}
                       </div>
                     </div>
                     <div className="flex flex-none items-center gap-1">
@@ -241,7 +269,10 @@ export default function HostDashboard() {
                           ) : (
                             <div className="font-semibold">{g.name}</div>
                           )}
-                          <div className="text-[13px] text-muted">{thaiTime(g.createdAt)}</div>
+                          <div className="text-[13px] text-muted">
+                            {thaiTime(g.createdAt)}
+                            {g.hasSlip && <> · <a href={api.slipUrl(slug, g.id)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">ดูสลิป</a></>}
+                          </div>
                         </th>
                         <td className="border-b border-[#EFE8DD] px-3 py-3.5 font-hand text-[15px] text-[#6A5F55]">
                           {locked ? <span className="select-none blur-[5px]" aria-hidden="true">ขอให้มีความสุขมาก ๆ</span> : (g.message || '-')}

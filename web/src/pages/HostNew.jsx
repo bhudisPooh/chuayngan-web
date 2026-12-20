@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import Layout from '../components/Layout.jsx'
 import { EVENT_TYPES, PLANS, SIGN_THEMES } from '../lib/eventTypes.js'
-import { createEvent } from '../lib/store.js'
+import { api, errorText } from '../lib/api.js'
 import { baht } from '../lib/format.js'
 
 const field = 'min-h-[50px] w-full rounded-[14px] border-[1.5px] border-line bg-surface px-4 outline-none focus:border-ink'
@@ -21,19 +21,27 @@ export default function HostNew() {
     accountName: '',
     plan: params.get('plan') || 'standard',
   })
+  const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
   const ppDigits = form.promptpay.replace(/[^0-9]/g, '')
   const ppValid = ppDigits.length === 10 || ppDigits.length === 13
   const valid = form.title.trim() && form.date && ppValid && form.accountName.trim()
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
     if (!valid) return toast.error('กรอกข้อมูลที่จำเป็นให้ครบ')
-    // The event stays closed to guests until the fee is paid on the checkout page.
-    const ev = createEvent({ ...form, promptpay: ppDigits, slugHint: form.type, paid: false })
-    toast.success('บันทึกงานแล้ว เหลือชำระค่าบริการ')
-    nav(`/host/events/${ev.slug}/checkout`)
+    if (busy) return
+    setBusy(true)
+    try {
+      // The event stays closed to guests until the fee is paid on the checkout page.
+      const ev = await api.createEvent({ ...form, promptpay: ppDigits })
+      toast.success('บันทึกงานแล้ว เหลือชำระค่าบริการ')
+      nav(`/host/events/${ev.slug}/checkout`)
+    } catch (err) {
+      toast.error(errorText(err))
+      setBusy(false)
+    }
   }
 
   return (
@@ -118,7 +126,7 @@ export default function HostNew() {
           </div>
         </fieldset>
 
-        <button type="submit" className="btn-primary min-h-[56px] w-full text-lg" disabled={!valid}>สร้างงาน ไปชำระค่าบริการ</button>
+        <button type="submit" className="btn-primary min-h-[56px] w-full text-lg" disabled={!valid || busy}>{busy ? 'กำลังบันทึก…' : 'สร้างงาน ไปชำระค่าบริการ'}</button>
         <p className="text-center text-sm text-muted">จ่ายครั้งเดียว {baht((PLANS.find((p) => p.id === form.plan) || PLANS[1]).price)} ไม่หักจากยอดซอง</p>
       </form>
     </Layout>

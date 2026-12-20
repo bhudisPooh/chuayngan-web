@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import Logo from './Logo.jsx'
-import { getSession, signOut } from '../lib/session.js'
+import { useSession } from '../lib/session.jsx'
 
 export function LegalLinks({ className = '' }) {
   return (
@@ -15,8 +15,9 @@ const navCls = ({ isActive }) =>
   `whitespace-nowrap rounded-[10px] px-2 py-2 text-[15px] font-semibold sm:px-3.5 sm:text-base ${isActive ? 'bg-sand text-ink' : 'text-muted hover:bg-sand'}`
 
 export default function Layout({ children }) {
-  const session = getSession()
+  const { status, signOut } = useSession()
   const nav = useNavigate()
+  const out = async () => { await signOut(); nav('/') }
   return (
     <div className="flex min-h-screen flex-col">
       <header className="no-print border-b-[1.5px] border-line bg-cream">
@@ -25,8 +26,8 @@ export default function Layout({ children }) {
           <nav className="flex items-center gap-1">
             <NavLink to="/host" end className={navCls}>งานของฉัน</NavLink>
             <NavLink to="/host/new" className="btn-dark min-h-[42px] whitespace-nowrap rounded-xl px-3 text-[15px] sm:px-4 sm:text-base">สร้างงาน</NavLink>
-            {session && (
-              <button type="button" onClick={() => { signOut(); nav('/') }}
+            {status === 'in' && (
+              <button type="button" onClick={out}
                 className="hidden whitespace-nowrap rounded-[10px] px-3 py-2 text-[15px] font-semibold text-muted hover:bg-sand sm:block">
                 ออกจากระบบ
               </button>
@@ -38,6 +39,10 @@ export default function Layout({ children }) {
       <footer className="no-print border-t-[1.5px] border-line py-6 text-center text-sm text-muted">
         © {new Date().getFullYear()} ช่วยงาน · เงินทุกบาทโอนตรงเข้าบัญชีเจ้าภาพ ไม่หักจากยอดซอง
         <LegalLinks className="mt-2" />
+        {/* The header has no room for this on phones. */}
+        {status === 'in' && (
+          <button type="button" onClick={out} className="mt-3 min-h-[44px] px-4 font-semibold text-muted underline underline-offset-2 sm:hidden">ออกจากระบบ</button>
+        )}
       </footer>
     </div>
   )

@@ -56,7 +56,7 @@ export default function UpgradeDialog({ open, status, onUpgrade, onClose }) {
             {chosen ? `จ่าย ${baht(chosen.diff)} อัปเกรดเลย` : 'อัปเกรด'}
           </button>
         </div>
-        <p className="mt-3 text-center text-xs text-muted">โหมดทดลอง ยังไม่เก็บเงินจริง</p>
+        <p className="mt-3 text-center text-xs text-muted">ไปหน้าชำระเงิน จ่ายด้วยพร้อมเพย์หรือบัตร</p>
       </div>
     </dialog>
   )
