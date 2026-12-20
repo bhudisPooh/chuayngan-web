@@ -26,11 +26,11 @@ export default function Landing() {
       </header>
 
       <section className="mx-auto grid max-w-[1440px] items-center gap-12 px-[max(5vw,16px)] py-12 lg:grid-cols-12 lg:gap-6 lg:py-16">
-        <div className="flex flex-col gap-7 lg:col-span-5">
+        <div className="flex flex-col gap-7 lg:col-span-6">
           <h1 className="font-display text-[clamp(52px,7vw,92px)] font-normal leading-[1.12] tracking-[-1px]">
             ใส่ซองได้<br /><span className="whitespace-nowrap"><span className="text-clay">ไม่</span>ต้องมีซอง</span>
           </h1>
-          <p className="max-w-[440px] text-xl leading-relaxed">แขกสแกน ใส่ชื่อ โอนเข้าบัญชีเจ้าภาพ ทุกซองถูกจดลงสมุดให้เอง</p>
+          <p className="text-xl leading-relaxed sm:whitespace-nowrap lg:text-[clamp(15px,1.4vw,20px)]">แขกสแกน ใส่ชื่อ โอนเข้าบัญชีเจ้าภาพ ทุกซองถูกจดลงสมุดให้เอง</p>
           <div className="flex flex-wrap items-center gap-6">
             <Link to="/host/new" className="inline-flex min-h-[60px] items-center bg-clay px-8 text-[19px] font-bold text-surface no-underline hover:bg-clay-dark">
               สร้างหน้ารับซอง {baht(299)}
@@ -43,7 +43,7 @@ export default function Landing() {
               <circle cx="70" cy="70" r="54" fill="none" stroke="#C8684F" strokeWidth="2" />
               <text x="70" y="84" textAnchor="middle" fontFamily="Chonburi, serif" fontSize="40" fill="#C8684F">0%</text>
             </svg>
-            <p className="leading-normal"><strong>ไม่หักจากยอดซอง</strong><br /><span className="text-muted">เงินเข้าพร้อมเพย์ของเจ้าภาพโดยตรง จ่ายค่าบริการครั้งเดียวต่องาน</span></p>
+            <p className="leading-normal"><strong>ไม่หักจากยอดซอง</strong><br /><span className="text-muted sm:whitespace-nowrap lg:text-[clamp(13px,1.05vw,16px)]">เงินเข้าพร้อมเพย์ของเจ้าภาพโดยตรง จ่ายค่าบริการครั้งเดียวต่องาน</span></p>
           </div>
         </div>
         <div className="lg:col-span-6 lg:col-start-7">

@@ -4,8 +4,9 @@ import { QRCodeSVG } from 'qrcode.react'
 import toast from 'react-hot-toast'
 import Layout from '../components/Layout.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
-import { getEvent, listGifts, addGift, removeGift } from '../lib/store.js'
-import { EVENT_TYPES } from '../lib/eventTypes.js'
+import UpgradeDialog from '../components/UpgradeDialog.jsx'
+import { getEvent, updateEvent, listGifts, addGift, removeGift } from '../lib/store.js'
+import { EVENT_TYPES, quotaStatus } from '../lib/eventTypes.js'
 import { baht, thaiDate, thaiTime, downloadCsv } from '../lib/format.js'
 import NotFound from './NotFound.jsx'
 
@@ -17,13 +18,14 @@ const TAGS = {
 
 export default function HostDashboard() {
   const { slug } = useParams()
-  const event = getEvent(slug)
+  const [event, setEvent] = useState(() => getEvent(slug))
   const [gifts, setGifts] = useState(() => listGifts(slug))
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
   const [cash, setCash] = useState({ name: '', amount: '' })
   const [newId, setNewId] = useState(null)
   const [pendingDel, setPendingDel] = useState(null)
+  const [upgradeOpen, setUpgradeOpen] = useState(false)
 
   if (!event) return <NotFound />
   const t = EVENT_TYPES[event.type] || EVENT_TYPES.other
@@ -32,9 +34,12 @@ export default function HostDashboard() {
   const transfer = gifts.filter((g) => g.method === 'transfer').reduce((s, g) => s + g.amount, 0)
   const cashSum = total - transfer
   const pct = total ? Math.round((transfer / total) * 100) : 0
+  const quota = quotaStatus(event, gifts)
+  const needle = q.trim().toLowerCase()
+  // Hidden names must not leak through search either.
   const shown = gifts
     .filter((g) => filter === 'all' || g.method === filter)
-    .filter((g) => g.name.toLowerCase().includes(q.trim().toLowerCase()))
+    .filter((g) => !needle || (!quota.locked.has(g.id) && g.name.toLowerCase().includes(needle)))
 
   function addCash(e) {
     e.preventDefault()
@@ -55,10 +60,17 @@ export default function HostDashboard() {
   }
 
   function exportCsv() {
+    if (quota.over) return setUpgradeOpen(true)
     downloadCsv(`${event.title}.csv`, [
       ['ชื่อ', 'จำนวนเงิน', 'ช่องทาง', 'คำอวยพร', 'เวลา'],
       ...gifts.map((g) => [g.name, g.amount, g.method === 'cash' ? 'ซองกระดาษ' : 'โอน', g.message, thaiTime(g.createdAt)]),
     ])
+  }
+
+  function upgrade(p) {
+    // TODO: charge the difference through Omise before switching the plan.
+    setEvent(updateEvent(slug, { plan: p.id }))
+    toast.success(`อัปเกรดเป็นแพ็ก${p.name}แล้ว เห็นรายชื่อครบทุกคน`)
   }
 
   function copy() {
@@ -84,6 +96,26 @@ export default function HostDashboard() {
           </div>
         </section>
 
+        {quota.near && (
+          <div role="status" className={`mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[18px] border-[1.5px] px-5 py-4 ${quota.over ? 'border-clay bg-[#F6E1DA]' : 'border-[#E5CF9E] bg-[#F8EED6]'}`}>
+            <div className="min-w-0 flex-[1_1_320px]">
+              <div className="font-semibold">
+                {quota.over
+                  ? `แขกโอนเกินแพ็ก${quota.plan.name}แล้ว ${quota.locked.size} ซอง`
+                  : `ใกล้เต็มแพ็ก${quota.plan.name}แล้ว ${quota.used}/${quota.quota} ซองโอน`}
+              </div>
+              <div className="text-[15px] text-muted">
+                {quota.over
+                  ? 'แขกยังใส่ซองได้ตามปกติ และยอดรวมนับครบทุกบาท แต่ชื่อที่เกินจะซ่อนไว้จนกว่าจะอัปเกรด'
+                  : 'ไม่ต้องห่วง ถ้าเกินแขกก็ยังใส่ซองได้ตามปกติ อัปเกรดตอนนี้จะได้เห็นชื่อครบตลอดงาน'}
+              </div>
+            </div>
+            <button type="button" onClick={() => setUpgradeOpen(true)} className="btn-primary min-h-[46px]">
+              อัปเกรด จ่ายแค่ส่วนต่าง {baht(quota.upgrades[0]?.diff || 0)}
+            </button>
+          </div>
+        )}
+
         <section className="mt-7 flex flex-wrap gap-6">
           <div className="relative min-w-0 flex-[2_1_440px] overflow-hidden rounded-[20px] bg-clay px-7 py-6 text-surface">
             <svg aria-hidden="true" viewBox="0 0 300 160" width="300" height="160" className="absolute -right-5 -top-2.5 opacity-20">
@@ -97,7 +129,17 @@ export default function HostDashboard() {
           <div className="card min-w-0 flex-[1_1_220px] p-6">
             <div className="text-[15px] text-muted">จำนวนซอง</div>
             <div className="font-display text-[40px] leading-snug">{gifts.length}</div>
-            <div className="text-sm text-muted">โอน {gifts.filter((g) => g.method === 'transfer').length} · ซองกระดาษ {gifts.filter((g) => g.method === 'cash').length}</div>
+            <div className="text-sm text-muted">โอน {quota.used} · ซองกระดาษ {gifts.length - quota.used}</div>
+            {quota.quota !== Infinity && (
+              <div className="mt-3">
+                <div className="h-1.5 overflow-hidden rounded-full bg-sand" role="progressbar" aria-label="ซองโอนที่ใช้ในแพ็กเกจ"
+                  aria-valuemin={0} aria-valuemax={quota.quota} aria-valuenow={Math.min(quota.used, quota.quota)}>
+                  <div className={`h-full rounded-full ${quota.over ? 'bg-clay-dark' : quota.near ? 'bg-gold' : 'bg-sage'}`}
+                    style={{ width: `${Math.min(100, (quota.used / quota.quota) * 100)}%` }} />
+                </div>
+                <div className="mt-1.5 text-xs text-muted">แพ็ก{quota.plan.name} {quota.used}/{quota.quota} ซองโอน</div>
+              </div>
+            )}
           </div>
           <div className="card min-w-0 flex-[1_1_220px] p-6">
             <div className="text-[15px] text-muted">โอน / ซองกระดาษ</div>
@@ -143,13 +185,23 @@ export default function HostDashboard() {
                 <tbody>
                   {shown.map((g) => {
                     const tag = TAGS[g.method] || TAGS.transfer
+                    // Locked rows never put the real name or wish in the page, only a blurred stand-in.
+                    const locked = quota.locked.has(g.id)
                     return (
                       <tr key={g.id} className={`group hover:bg-[#FBF7F1] ${g.id === newId ? 'cn-new' : ''}`}>
                         <th scope="row" className="border-b border-[#EFE8DD] px-6 py-3.5 text-left font-normal">
-                          <div className="font-semibold">{g.name}</div>
+                          {locked ? (
+                            <button type="button" onClick={() => setUpgradeOpen(true)} aria-label="ชื่อถูกซ่อน อัปเกรดเพื่อดู" className="flex items-center gap-2 text-left">
+                              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="flex-none text-clay-dark"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" fill="currentColor" /><path d="M4.5 6V4.5a2.5 2.5 0 015 0V6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                              <span className="select-none font-semibold blur-[5px]" aria-hidden="true">แขกผู้มีเกียรติ</span>                            </button>
+                          ) : (
+                            <div className="font-semibold">{g.name}</div>
+                          )}
                           <div className="text-[13px] text-muted">{thaiTime(g.createdAt)}</div>
                         </th>
-                        <td className="border-b border-[#EFE8DD] px-3 py-3.5 font-hand text-[15px] text-[#6A5F55]">{g.message || '-'}</td>
+                        <td className="border-b border-[#EFE8DD] px-3 py-3.5 font-hand text-[15px] text-[#6A5F55]">
+                          {locked ? <span className="select-none blur-[5px]" aria-hidden="true">ขอให้มีความสุขมาก ๆ</span> : (g.message || '-')}
+                        </td>
                         <td className="border-b border-[#EFE8DD] px-3 py-3.5">
                           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${tag.cls}`}>
                             <span className={`h-[7px] w-[7px] rounded-full ${tag.dot}`} />{tag.label}
@@ -157,7 +209,7 @@ export default function HostDashboard() {
                         </td>
                         <td className="border-b border-[#EFE8DD] px-3 py-3.5 text-right font-bold tabular-nums">{baht(g.amount)}</td>
                         <td className="border-b border-[#EFE8DD] px-3 py-3.5 text-right">
-                          <button type="button" onClick={() => setPendingDel(g)} aria-label={`ลบ ${g.name}`}
+                          <button type="button" onClick={() => setPendingDel(locked ? { ...g, name: 'ซองที่ซ่อนไว้' } : g)} aria-label={locked ? 'ลบซองที่ซ่อนไว้' : `ลบ ${g.name}`}
                             className="rounded-lg p-1.5 text-muted opacity-60 hover:bg-sand hover:text-clay-dark group-hover:opacity-100">
                             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                           </button>
@@ -216,6 +268,9 @@ export default function HostDashboard() {
         onConfirm={() => del(pendingDel)}
         onClose={() => setPendingDel(null)}
       />
+      {quota.upgrades.length > 0 && (
+        <UpgradeDialog open={upgradeOpen} status={quota} onUpgrade={upgrade} onClose={() => setUpgradeOpen(false)} />
+      )}
     </Layout>
   )
 }

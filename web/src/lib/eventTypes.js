@@ -57,7 +57,32 @@ export const themeFor = (event) =>
   SIGN_THEMES.find((t) => t.id === (EVENT_TYPES[event?.type] || EVENT_TYPES.other).theme)
 
 export const PLANS = [
-  { id: 'basic', name: 'เริ่มต้น', price: 299, guests: 'แขกไม่เกิน 150 คน', features: ['หน้ารับซองของงาน', 'ป้าย QR พร้อมพิมพ์', 'สมุดซอง + ยอดรวม', 'ส่งออก Excel'] },
-  { id: 'standard', name: 'มาตรฐาน', price: 590, guests: 'แขกไม่เกิน 500 คน', popular: true, features: ['ทุกอย่างในแพ็กเริ่มต้น', 'ตรวจสลิปอัตโนมัติ', 'จดซองกระดาษ', 'ส่งข้อความขอบคุณ'] },
-  { id: 'premium', name: 'พรีเมียม', price: 990, guests: 'ไม่จำกัดแขก', features: ['ทุกอย่างในแพ็กมาตรฐาน', 'งานหลายคืน (สวด 3/5/7 คืน)', 'ธีมป้ายครบทุกแบบ', 'ผู้ช่วยดูแลหลายคน'] },
+  { id: 'basic', name: 'เริ่มต้น', price: 299, quota: 150, guests: 'แขกไม่เกิน 150 คน', features: ['หน้ารับซองของงาน', 'ป้าย QR พร้อมพิมพ์', 'สมุดซอง + ยอดรวม', 'ส่งออก Excel'] },
+  { id: 'standard', name: 'มาตรฐาน', price: 590, quota: 500, guests: 'แขกไม่เกิน 500 คน', popular: true, features: ['ทุกอย่างในแพ็กเริ่มต้น', 'ตรวจสลิปอัตโนมัติ', 'จดซองกระดาษ', 'ส่งข้อความขอบคุณ'] },
+  { id: 'premium', name: 'พรีเมียม', price: 990, quota: Infinity, guests: 'ไม่จำกัดแขก', features: ['ทุกอย่างในแพ็กมาตรฐาน', 'งานหลายคืน (สวด 3/5/7 คืน)', 'ธีมป้ายครบทุกแบบ', 'ผู้ช่วยดูแลหลายคน'] },
 ]
+
+export const NEAR_QUOTA = 0.8
+
+export function planFor(event) {
+  return PLANS.find((p) => p.id === event?.plan) || PLANS[0]
+}
+
+// Guests never get blocked: over-quota envelopes are still accepted, and the
+// total always counts them. Only the names past the quota stay hidden from the
+// host until they upgrade. Paper envelopes the host typed in never count.
+export function quotaStatus(event, gifts) {
+  const plan = planFor(event)
+  const transfers = gifts.filter((g) => g.method === 'transfer').sort((a, b) => a.createdAt - b.createdAt)
+  const locked = new Set(transfers.slice(plan.quota === Infinity ? transfers.length : plan.quota).map((g) => g.id))
+  const used = transfers.length
+  return {
+    plan,
+    used,
+    quota: plan.quota,
+    locked,
+    over: locked.size > 0,
+    near: plan.quota !== Infinity && used >= Math.ceil(plan.quota * NEAR_QUOTA),
+    upgrades: PLANS.filter((p) => p.price > plan.price).map((p) => ({ ...p, diff: p.price - plan.price })),
+  }
+}

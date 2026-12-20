@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SealFlower } from './Logo.jsx'
 
 const W = 628
 const H = 600
@@ -150,7 +151,7 @@ export default function HeroEnvelope() {
                   <svg viewBox="0 0 88 88" width="88" height="88" aria-hidden="true">
                     <circle cx="44" cy="44" r="38" fill="#DDBB7A" stroke="#DDBB7A" strokeWidth="10" strokeDasharray="7 5" strokeLinecap="round" />
                     <circle cx="44" cy="44" r="30" fill="none" stroke="#B08A4A" strokeWidth="2" />
-                    <text x="44" y="57" textAnchor="middle" fontFamily="Chonburi, serif" fontSize="36" fill="#8E4A3A">ช</text>
+                    <g transform="translate(44 44) scale(1.43) translate(-32 -32)"><SealFlower /></g>
                   </svg>
                 </div>
               </div>

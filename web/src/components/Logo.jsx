@@ -1,12 +1,27 @@
 import { Link } from 'react-router-dom'
 
-// Gold scalloped seal with "ช", used on envelopes and signs.
+// Eight-petal Thai flower pressed into the seal, drawn in the seal's 64x64 space.
+// Neutral enough for weddings, ordinations and funerals alike.
+export function SealFlower() {
+  return (
+    <g>
+      {Array.from({ length: 8 }, (_, i) => (
+        <path key={i} d="M32 32 C 28.5 27, 28.5 19.5, 32 15.5 C 35.5 19.5, 35.5 27, 32 32 Z"
+          fill="#8E4A3A" transform={`rotate(${i * 45} 32 32)`} opacity={i % 2 ? 0.72 : 1} />
+      ))}
+      <circle cx="32" cy="32" r="4.2" fill="#DDBB7A" stroke="#8E4A3A" strokeWidth="1.4" />
+      <circle cx="32" cy="32" r="1.4" fill="#8E4A3A" />
+    </g>
+  )
+}
+
+// Gold scalloped seal with the flower, used on envelopes and signs.
 export function Seal({ size = 64, className = '' }) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} className={className} aria-hidden="true">
       <circle cx="32" cy="32" r="27" fill="#DDBB7A" stroke="#DDBB7A" strokeWidth="8" strokeDasharray="6 4" strokeLinecap="round" />
       <circle cx="32" cy="32" r="21" fill="none" stroke="#B08A4A" strokeWidth="1.5" />
-      <text x="32" y="41" textAnchor="middle" fontFamily="Chonburi, serif" fontSize="24" fill="#8E4A3A">ช</text>
+      <SealFlower />
     </svg>
   )
 }
