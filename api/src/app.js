@@ -1,3 +1,4 @@
+import path from 'node:path'
 import express from 'express'
 import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
@@ -14,7 +15,19 @@ export function createApp({ db, config, fetchImpl = fetch, omise, rateLimit = tr
 
   app.disable('x-powered-by')
   app.set('trust proxy', 1)
-  app.use(helmet())
+  // The page loads Google Fonts, Omise's card form (script + iframe) and Omise's PromptPay QR image.
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        'script-src': ["'self'", 'https://cdn.omise.co'],
+        'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        'img-src': ["'self'", 'data:', 'blob:', 'https://api.omise.co', 'https://*.omise.co'],
+        'frame-src': ['https://*.omise.co'],
+        'connect-src': ["'self'", 'https://*.omise.co'],
+      },
+    },
+  }))
   app.use(cookieParser())
   // Four sign photos at 600 KB each, base64-encoded, fit under this.
   app.use(express.json({ limit: '4mb' }))
@@ -46,6 +59,19 @@ export function createApp({ db, config, fetchImpl = fetch, omise, rateLimit = tr
   app.get('/api/me', host, (req, res) => res.json(req.user))
   app.use('/api', host, eventsRouter({ db }))
   app.use('/api', host, paymentsRouter({ db, config, omise }))
+
+  // In production the API also serves the built web app (web/dist), so the site is
+  // one origin: no CORS, and the session cookie just works.
+  if (config.staticDir) {
+    const dir = path.resolve(config.staticDir)
+    const index = path.join(dir, 'index.html')
+    app.use(express.static(dir, {
+      index: false,
+      setHeaders: (res, file) => res.set('cache-control', file.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache'),
+    }))
+    // Any other page address is a route inside the React app.
+    app.get(/^\/(?!api\/|auth\/).*/, (req, res) => res.set('cache-control', 'no-cache').sendFile(index))
+  }
 
   app.use((req, res) => res.status(404).json({ error: 'not_found' }))
   app.use(errorHandler(log))

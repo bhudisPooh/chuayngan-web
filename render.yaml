@@ -1,0 +1,44 @@
+# Render Blueprint: one web service runs the API and serves the built web app.
+# Secrets (sync: false) are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: chuayngan
+    runtime: node
+    region: singapore
+    plan: free
+    # Switch to main once develop is merged there.
+    branch: develop
+    buildCommand: npm ci --include=dev --prefix web && npm run build --prefix web && npm ci --omit=dev --prefix api
+    startCommand: node api/src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: STATIC_DIR
+        value: web/dist
+      - key: DEV_LOGIN
+        value: "false"
+      - key: PAYMENT_MODE
+        value: omise
+      - key: COOKIE_SECURE
+        value: "true"
+      # https://<service>.onrender.com, or your own domain later
+      - key: APP_ORIGIN
+        sync: false
+      # Supabase > Connect > Session pooler (port 5432), with the database password
+      - key: DATABASE_URL
+        sync: false
+      - key: LINE_CHANNEL_ID
+        sync: false
+      - key: LINE_CHANNEL_SECRET
+        sync: false
+      # <APP_ORIGIN>/auth/line/callback
+      - key: LINE_CALLBACK_URL
+        sync: false
+      # Omise test keys first (skey_test_… / pkey_test_…), live keys after KYC
+      - key: OMISE_SECRET_KEY
+        sync: false
+      - key: OMISE_PUBLIC_KEY
+        sync: false

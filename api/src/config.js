@@ -9,6 +9,8 @@ export const config = {
   databaseUrl: env.DATABASE_URL || 'file:./data/dev',
   // The web app's origin: login redirects back here, and cookies are scoped to it.
   appOrigin: env.APP_ORIGIN || 'http://localhost:5174',
+  // Built web app to serve from the same server (production). Unset in dev: Vite serves it.
+  staticDir: env.STATIC_DIR || '',
   cookieSecure: env.COOKIE_SECURE ? bool(env.COOKIE_SECURE) : env.NODE_ENV === 'production',
   // Lets the "LINE" button sign in a demo host without LINE. Never in production.
   devLogin: env.DEV_LOGIN ? bool(env.DEV_LOGIN) : env.NODE_ENV !== 'production',

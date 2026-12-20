@@ -9,7 +9,10 @@ pg.types.setTypeParser(DATE_OID, (v) => v)
 
 export async function createDb(url = 'memory://') {
   if (/^postgres(ql)?:\/\//.test(url)) {
-    const pool = new pg.Pool({ connectionString: url, max: 5 })
+    // Supabase needs TLS. Its certificate chain is not in Node's default store, so the
+    // connection is encrypted without pinning the CA (set DATABASE_SSL=off for a local Postgres).
+    const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url) || process.env.DATABASE_SSL === 'off'
+    const pool = new pg.Pool({ connectionString: url.replace(/[?&]sslmode=[^&]*/, ''), max: 5, ssl: local ? false : { rejectUnauthorized: false } })
     return {
       kind: 'postgres',
       query: async (text, params) => (await pool.query(text, params)).rows,

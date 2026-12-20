@@ -388,6 +388,43 @@ describe('LINE Login', () => {
   })
 })
 
+describe('เสิร์ฟหน้าเว็บ', () => {
+  let app
+  before(async () => {
+    const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const dir = await mkdtemp(join(tmpdir(), 'cn-web-'))
+    await mkdir(join(dir, 'assets'))
+    await writeFile(join(dir, 'index.html'), '<!doctype html><div id="root"></div>')
+    await writeFile(join(dir, 'assets', 'app-abc.js'), 'console.log(1)')
+    ;({ app } = await setup({ staticDir: dir }))
+  })
+
+  test('ทุกหน้าของ React ได้ index.html ที่ไม่ cache', async () => {
+    for (const p of ['/', '/host/events/x', '/e/abc']) {
+      const r = await request(app).get(p)
+      assert.equal(r.status, 200, p)
+      assert.match(r.text, /id="root"/)
+      assert.equal(r.headers['cache-control'], 'no-cache')
+    }
+  })
+
+  test('ไฟล์ assets cache ได้นาน และมี CSP', async () => {
+    const r = await request(app).get('/assets/app-abc.js')
+    assert.match(r.headers['cache-control'], /immutable/)
+    assert.match(r.headers['content-security-policy'], /script-src 'self' https:\/\/cdn\.omise\.co/)
+  })
+
+  test('API ที่ไม่มีอยู่ยังได้ 404 JSON ไม่ใช่หน้าเว็บ', async () => {
+    const r = await request(app).get('/api/nope')
+    assert.equal(r.status, 401) // host-only area: asks to sign in first
+    const r2 = await request(app).get('/auth/nope')
+    assert.equal(r2.status, 404)
+    assert.equal(r2.body.error, 'not_found')
+  })
+})
+
 describe('ตั้งค่า production', () => {
   test('ไม่ยอมเปิดถ้ายังเปิดทางลัดไว้', () => {
     const problems = checkConfig({ env: 'production', devLogin: true, paymentMode: 'demo', databaseUrl: 'file:./x', cookieSecure: false, line: {}, omise: {} })
