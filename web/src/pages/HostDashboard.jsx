@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import toast from 'react-hot-toast'
 import Layout from '../components/Layout.jsx'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { getEvent, listGifts, addGift, removeGift } from '../lib/store.js'
 import { EVENT_TYPES } from '../lib/eventTypes.js'
 import { baht, thaiDate, thaiTime, downloadCsv } from '../lib/format.js'
@@ -22,6 +23,7 @@ export default function HostDashboard() {
   const [filter, setFilter] = useState('all')
   const [cash, setCash] = useState({ name: '', amount: '' })
   const [newId, setNewId] = useState(null)
+  const [pendingDel, setPendingDel] = useState(null)
 
   if (!event) return <NotFound />
   const t = EVENT_TYPES[event.type] || EVENT_TYPES.other
@@ -47,9 +49,9 @@ export default function HostDashboard() {
   }
 
   function del(g) {
-    if (!confirm(`ลบ "${g.name}" ออกจากสมุดซอง?`)) return
     removeGift(g.id)
     setGifts(listGifts(slug))
+    toast.success(`ลบ ${g.name} แล้ว`)
   }
 
   function exportCsv() {
@@ -155,7 +157,7 @@ export default function HostDashboard() {
                         </td>
                         <td className="border-b border-[#EFE8DD] px-3 py-3.5 text-right font-bold tabular-nums">{baht(g.amount)}</td>
                         <td className="border-b border-[#EFE8DD] px-3 py-3.5 text-right">
-                          <button type="button" onClick={() => del(g)} aria-label={`ลบ ${g.name}`}
+                          <button type="button" onClick={() => setPendingDel(g)} aria-label={`ลบ ${g.name}`}
                             className="rounded-lg p-1.5 text-muted opacity-60 hover:bg-sand hover:text-clay-dark group-hover:opacity-100">
                             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                           </button>
@@ -206,6 +208,14 @@ export default function HostDashboard() {
           </aside>
         </div>
       </div>
+      <ConfirmDialog
+        open={!!pendingDel}
+        title="ลบออกจากสมุดซอง?"
+        body={pendingDel && `${pendingDel.name} · ${baht(pendingDel.amount)} จะถูกลบออก และยอดรวมจะลดลงตาม`}
+        confirmText="ลบรายการ"
+        onConfirm={() => del(pendingDel)}
+        onClose={() => setPendingDel(null)}
+      />
     </Layout>
   )
 }
