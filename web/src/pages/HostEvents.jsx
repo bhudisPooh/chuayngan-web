@@ -29,6 +29,7 @@ export default function HostEvents() {
                   <div className="min-w-0 flex-1">
                     <div className="text-sm text-muted">{t.short} · {thaiDate(e.date)}</div>
                     <h2 className="truncate text-lg font-bold">{e.title}</h2>
+                    {e.paid === false && <span className="mt-1 inline-block rounded-full bg-[#F6E1DA] px-2.5 py-0.5 text-xs font-bold text-clay-deep">รอชำระค่าบริการ</span>}
                   </div>
                   <div className="text-right">
                     <div className="font-display text-2xl">{baht(total)}</div>

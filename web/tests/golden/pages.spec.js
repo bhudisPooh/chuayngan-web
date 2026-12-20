@@ -17,7 +17,7 @@ const photos = (n) => PHOTO_COLORS.slice(0, n).map(([a, b], i) => ({
     `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><circle cx="150" cy="150" r="60" fill="#fff" opacity=".7"/><rect x="80" y="230" width="140" height="170" rx="40" fill="#fff" opacity=".7"/></svg>`),
 }))
 
-function demoData({ plan = 'standard', transfers = null, type = 'wedding', photoCount = 0 } = {}) {
+function demoData({ plan = 'standard', transfers = null, type = 'wedding', photoCount = 0, paid } = {}) {
   const gifts = transfers
     ? Array.from({ length: transfers }, (_, i) => ({
         id: `g${i}`, eventSlug: 'demo-wedding', name: `แขกคนที่ ${i + 1}`, amount: 500,
@@ -32,21 +32,23 @@ function demoData({ plan = 'standard', transfers = null, type = 'wedding', photo
     events: [{
       slug: 'demo-wedding', type, title: 'งานแต่ง ต้น & ฝน', hosts: 'ต้น & ฝน', date: '2027-02-14',
       venue: 'โรงแรมตัวอย่าง กรุงเทพฯ', promptpay: '0812345678', accountName: 'นายตัวอย่าง ทดสอบ',
-      plan, createdAt: t(600), photos: photos(photoCount),
+      plan, createdAt: t(600), photos: photos(photoCount), ...(paid === undefined ? {} : { paid }),
     }],
     gifts,
   }
 }
 
-async function open(page, path, data = demoData()) {
+// signedIn: host pages need the (demo) host session; pass false to test the login page.
+async function open(page, path, data = demoData(), { signedIn = true } = {}) {
   await page.clock.setFixedTime(NOW)
-  await page.addInitScript(([k, v]) => {
+  await page.addInitScript(([k, v, signedIn]) => {
     // Seed once per test; later reloads keep what the page saved.
     if (!sessionStorage.getItem('golden-seeded')) {
       localStorage.setItem(k, v)
+      if (signedIn) localStorage.setItem('chuayngan:session', JSON.stringify({ name: 'เจ้าภาพทดลอง', via: 'demo', at: 0 }))
       sessionStorage.setItem('golden-seeded', '1')
     }
-  }, [KEY, JSON.stringify(data)])
+  }, [KEY, JSON.stringify(data), signedIn])
   await page.goto(path)
   // Web fonts change line heights; wait until every font has actually arrived.
   await page.waitForLoadState('networkidle')
@@ -74,6 +76,47 @@ test('ราคา เลือกแขก 1,000+', async ({ page }) => {
   await page.getByText('1,000+', { exact: true }).click()
   await expect(page.getByText('เหมาะกับงานแขก 1,000+ คน')).toBeVisible()
   await expect(page.locator('#pricing')).toHaveScreenshot('pricing-1000.png')
+})
+
+test.describe('เข้าสู่ระบบ และนโยบาย', () => {
+  test('หน้าเจ้าภาพพาไปเข้าสู่ระบบก่อน', async ({ page }) => {
+    await open(page, '/host/events/demo-wedding', demoData(), { signedIn: false })
+    await expect(page).toHaveURL(/\/login\?next=%2Fhost%2Fevents%2Fdemo-wedding$/)
+    await shot(page, 'login')
+    await page.getByRole('button', { name: 'เข้าสู่ระบบด้วย LINE' }).click()
+    await expect(page).toHaveURL(/\/host\/events\/demo-wedding$/)
+  })
+
+  test('นโยบายความเป็นส่วนตัว', async ({ page }) => {
+    await open(page, '/privacy', demoData(), { signedIn: false })
+    await shot(page, 'privacy')
+  })
+
+  test('เงื่อนไขการใช้บริการ', async ({ page }) => {
+    await open(page, '/terms', demoData(), { signedIn: false })
+    await shot(page, 'terms')
+  })
+})
+
+test.describe('ชำระค่าบริการ', () => {
+  test('งานที่ยังไม่จ่าย', async ({ page }) => {
+    await open(page, '/host/events/demo-wedding/checkout', demoData({ paid: false }))
+    await shot(page, 'checkout')
+    await page.goto('/e/demo-wedding')
+    await expect(page.getByText('ยังไม่เปิดรับซอง')).toBeVisible()
+    await shot(page, 'guest-closed')
+    await page.goto('/host/events/demo-wedding')
+    await shot(page, 'dashboard-unpaid')
+  })
+
+  test('จ่ายแล้วแขกใส่ซองได้', async ({ page }) => {
+    await open(page, '/host/events/demo-wedding/checkout', demoData({ paid: false }))
+    await page.getByRole('button', { name: 'จ่าย ฿590' }).click()
+    await expect(page).toHaveURL(/\/host\/events\/demo-wedding$/)
+    await expect(page.getByText('ยังไม่ได้ชำระค่าบริการ')).toHaveCount(0)
+    await page.goto('/e/demo-wedding')
+    await expect(page.getByLabel('ชื่อของคุณ')).toBeVisible()
+  })
 })
 
 test.describe('หน้าแขก', () => {

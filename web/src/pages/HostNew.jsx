@@ -30,10 +30,10 @@ export default function HostNew() {
   function submit(e) {
     e.preventDefault()
     if (!valid) return toast.error('กรอกข้อมูลที่จำเป็นให้ครบ')
-    // TODO: charge the plan through Omise before the event goes live.
-    const ev = createEvent({ ...form, promptpay: ppDigits, slugHint: form.type })
-    toast.success('สร้างงานแล้ว')
-    nav(`/host/events/${ev.slug}`)
+    // The event stays closed to guests until the fee is paid on the checkout page.
+    const ev = createEvent({ ...form, promptpay: ppDigits, slugHint: form.type, paid: false })
+    toast.success('บันทึกงานแล้ว เหลือชำระค่าบริการ')
+    nav(`/host/events/${ev.slug}/checkout`)
   }
 
   return (
@@ -118,8 +118,8 @@ export default function HostNew() {
           </div>
         </fieldset>
 
-        <button type="submit" className="btn-primary min-h-[56px] w-full text-lg" disabled={!valid}>สร้างงาน</button>
-        <p className="text-center text-sm text-muted">ตอนนี้เป็นโหมดทดลอง ยังไม่เก็บเงินจริง</p>
+        <button type="submit" className="btn-primary min-h-[56px] w-full text-lg" disabled={!valid}>สร้างงาน ไปชำระค่าบริการ</button>
+        <p className="text-center text-sm text-muted">จ่ายครั้งเดียว {baht((PLANS.find((p) => p.id === form.plan) || PLANS[1]).price)} ไม่หักจากยอดซอง</p>
       </form>
     </Layout>
   )

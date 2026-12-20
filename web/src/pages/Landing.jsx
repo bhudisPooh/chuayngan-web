@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import Logo from '../components/Logo.jsx'
 import HeroEnvelope from '../components/HeroEnvelope.jsx'
 import Pricing from '../components/Pricing.jsx'
+import { LegalLinks } from '../components/Layout.jsx'
 import { baht } from '../lib/format.js'
 
 const STEPS = [
@@ -19,7 +20,7 @@ export default function Landing() {
           <nav className="flex items-center gap-x-7 font-semibold">
             <a href="#how" className="hidden no-underline md:inline">วิธีใช้</a>
             <a href="#pricing" className="hidden no-underline md:inline">ราคา</a>
-            <Link to="/host" className="hidden no-underline sm:inline">เข้าสู่ระบบ</Link>
+            <Link to="/login" className="hidden no-underline sm:inline">เข้าสู่ระบบ</Link>
             <Link to="/host/new" className="inline-flex min-h-[44px] items-center border-2 border-ink px-4 no-underline hover:bg-sand sm:min-h-[46px] sm:px-5">สร้างงาน</Link>
           </nav>
         </div>
@@ -94,6 +95,7 @@ export default function Landing() {
 
       <footer className="border-t-2 border-ink py-8 text-center text-sm text-muted">
         © {new Date().getFullYear()} ช่วยงาน · เงินทุกบาทโอนตรงเข้าบัญชีเจ้าภาพ
+        <LegalLinks className="mt-2" />
       </footer>
     </div>
   )

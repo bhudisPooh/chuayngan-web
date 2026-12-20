@@ -1,21 +1,36 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Landing from './pages/Landing.jsx'
 import GuestPage from './pages/GuestPage.jsx'
 import HostNew from './pages/HostNew.jsx'
 import HostDashboard from './pages/HostDashboard.jsx'
 import HostEvents from './pages/HostEvents.jsx'
 import SignPage from './pages/SignPage.jsx'
+import Checkout from './pages/Checkout.jsx'
+import Login from './pages/Login.jsx'
+import { Privacy, Terms } from './pages/Legal.jsx'
 import NotFound from './pages/NotFound.jsx'
+import { getSession } from './lib/session.js'
+
+// Host pages need a signed-in host; guests never do.
+function Host({ children }) {
+  const loc = useLocation()
+  if (!getSession()) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />
+  return children
+}
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/e/:slug" element={<GuestPage />} />
-      <Route path="/host" element={<HostEvents />} />
-      <Route path="/host/new" element={<HostNew />} />
-      <Route path="/host/events/:slug" element={<HostDashboard />} />
-      <Route path="/host/events/:slug/sign" element={<SignPage />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/host" element={<Host><HostEvents /></Host>} />
+      <Route path="/host/new" element={<Host><HostNew /></Host>} />
+      <Route path="/host/events/:slug" element={<Host><HostDashboard /></Host>} />
+      <Route path="/host/events/:slug/checkout" element={<Host><Checkout /></Host>} />
+      <Route path="/host/events/:slug/sign" element={<Host><SignPage /></Host>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

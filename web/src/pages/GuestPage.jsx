@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import toast from 'react-hot-toast'
 import { getEvent, addGift } from '../lib/store.js'
@@ -8,6 +8,7 @@ import { promptpayPayload, maskPromptpay } from '../lib/promptpay.js'
 import { baht, thaiDate } from '../lib/format.js'
 import FlapHeader from '../components/FlapHeader.jsx'
 import { Seal } from '../components/Logo.jsx'
+import { LegalLinks } from '../components/Layout.jsx'
 import NotFound from './NotFound.jsx'
 
 const AMOUNTS = [100, 300, 500, 1000, 2000, 5000]
@@ -41,6 +42,25 @@ export default function GuestPage() {
   if (!event) return <NotFound />
   const t = EVENT_TYPES[event.type] || EVENT_TYPES.other
   const theme = themeFor(event)
+  // Not paid yet: the host made the event but the service fee is still due.
+  if (event.paid === false) {
+    return (
+      <div className="min-h-screen bg-cream text-[17px]">
+        <div className="mx-auto max-w-[480px]">
+          <FlapHeader theme={theme} height={200}>
+            <div className="px-6 pt-[22px] text-center text-surface">
+              <div className="text-sm tracking-wide opacity-90">{t.ribbon} · {thaiDate(event.date)}</div>
+              <h1 className="mt-1 font-display text-[clamp(30px,9vw,40px)] font-normal leading-tight">{event.hosts || event.title}</h1>
+            </div>
+          </FlapHeader>
+          <section className="px-6 pt-14 text-center">
+            <h2 className="font-display text-[28px] font-normal">ยังไม่เปิดรับซอง</h2>
+            <p className="mt-2 text-muted">เจ้าภาพกำลังเตรียมหน้ารับซองนี้อยู่ ลองสแกนใหม่อีกครั้งภายหลัง</p>
+          </section>
+        </div>
+      </div>
+    )
+  }
   const amt = Number(amount) || 0
   const payload = promptpayPayload(event.promptpay, amt)
 
@@ -101,6 +121,9 @@ export default function GuestPage() {
               </div>
             </div>
             <button className="btn-primary min-h-[60px] text-xl" disabled={!name.trim()} onClick={() => setStep(2)}>ถัดไป ใส่ซอง</button>
+            <p className="text-center text-[13px] text-muted">
+              ชื่อ คำอวยพร และสลิปของคุณ เจ้าภาพเห็นได้คนเดียว อ่าน<Link to="/privacy" className="underline underline-offset-2">นโยบายความเป็นส่วนตัว</Link>
+            </p>
           </section>
         )}
 
@@ -193,6 +216,7 @@ export default function GuestPage() {
 
         <footer className="px-6 pb-6 pt-4 text-center text-[13px] text-muted">
           ให้บริการโดย <span className="font-display text-[15px] text-ink">ช่วยงาน</span> · ไม่หักจากยอดซอง
+          <LegalLinks className="mt-1.5 gap-3" />
         </footer>
       </div>
     </div>

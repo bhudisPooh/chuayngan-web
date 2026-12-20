@@ -6,7 +6,7 @@ import Layout from '../components/Layout.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import UpgradeDialog from '../components/UpgradeDialog.jsx'
 import { getEvent, updateEvent, listGifts, addGift, removeGift } from '../lib/store.js'
-import { EVENT_TYPES, quotaStatus } from '../lib/eventTypes.js'
+import { EVENT_TYPES, quotaStatus, planFor } from '../lib/eventTypes.js'
 import { baht, thaiDate, thaiTime, downloadCsv } from '../lib/format.js'
 import NotFound from './NotFound.jsx'
 
@@ -92,9 +92,18 @@ export default function HostDashboard() {
               ป้าย QR และธีม
             </Link>
             <button className="btn-ghost" onClick={exportCsv}>ส่งออก Excel</button>
-            <button className="btn-ghost" onClick={() => toast('การส่งคำขอบคุณจะมาพร้อม LINE Login')}>ส่งคำขอบคุณ</button>
           </div>
         </section>
+
+        {event.paid === false && (
+          <div role="status" className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[18px] border-[1.5px] border-clay bg-[#F6E1DA] px-5 py-4">
+            <div className="min-w-0 flex-[1_1_320px]">
+              <p className="font-bold">ยังไม่ได้ชำระค่าบริการ แขกจึงยังสแกนใส่ซองไม่ได้</p>
+              <p className="text-[15px] text-muted">จ่ายครั้งเดียว {baht(planFor(event).price)} แล้วหน้ารับซองเปิดทันที เตรียมป้ายไว้ก่อนได้</p>
+            </div>
+            <Link to={`/host/events/${slug}/checkout`} className="btn-primary no-underline">ชำระค่าบริการ</Link>
+          </div>
+        )}
 
         {quota.near && (
           <div role="status" className={`mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[18px] border-[1.5px] px-5 py-4 ${quota.over ? 'border-clay bg-[#F6E1DA]' : 'border-[#E5CF9E] bg-[#F8EED6]'}`}>

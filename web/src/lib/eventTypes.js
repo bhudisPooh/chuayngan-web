@@ -97,9 +97,19 @@ export const themeFor = (event) =>
   SIGN_THEMES.find((t) => t.id === (EVENT_TYPES[event?.type] || EVENT_TYPES.other).theme)
 
 export const PLANS = [
-  { id: 'basic', name: 'เริ่มต้น', price: 299, quota: 150, photos: 1, guests: 'แขกไม่เกิน 150 คน', features: ['หน้ารับซองของงาน', 'ป้าย QR พร้อมพิมพ์', 'สมุดซอง + ยอดรวม', 'ส่งออก Excel'] },
-  { id: 'standard', name: 'มาตรฐาน', price: 590, quota: 500, photos: 3, guests: 'แขกไม่เกิน 500 คน', popular: true, features: ['ทุกอย่างในแพ็กเริ่มต้น', 'ตรวจสลิปอัตโนมัติ', 'จดซองกระดาษ', 'ส่งข้อความขอบคุณ'] },
-  { id: 'premium', name: 'พรีเมียม', price: 990, quota: Infinity, photos: 4, guests: 'ไม่จำกัดแขก', features: ['ทุกอย่างในแพ็กมาตรฐาน', 'งานหลายคืน (สวด 3/5/7 คืน)', 'ธีมป้ายครบทุกแบบ', 'ผู้ช่วยดูแลหลายคน'] },
+  // `soon` marks features not built yet: shown as "เร็ว ๆ นี้" so nobody pays for them today.
+  {
+    id: 'basic', name: 'เริ่มต้น', price: 299, quota: 150, photos: 1, guests: 'แขกไม่เกิน 150 คน',
+    features: [{ t: 'หน้ารับซองของงาน' }, { t: 'ป้าย QR 5 ขนาด 6 ธีม' }, { t: 'รูปบนป้าย 1 รูป' }, { t: 'สมุดซอง + จดซองกระดาษ' }, { t: 'ส่งออก Excel' }],
+  },
+  {
+    id: 'standard', name: 'มาตรฐาน', price: 590, quota: 500, photos: 3, guests: 'แขกไม่เกิน 500 คน', popular: true,
+    features: [{ t: 'ทุกอย่างในแพ็กเริ่มต้น' }, { t: 'รูปบนป้าย 3 รูป' }, { t: 'ตรวจสลิปอัตโนมัติ', soon: true }, { t: 'ส่งข้อความขอบคุณแขก', soon: true }],
+  },
+  {
+    id: 'premium', name: 'พรีเมียม', price: 990, quota: Infinity, photos: 4, guests: 'ไม่จำกัดแขก',
+    features: [{ t: 'ทุกอย่างในแพ็กมาตรฐาน' }, { t: 'รูปบนป้าย 4 รูป' }, { t: 'งานหลายคืน (สวด 3/5/7 คืน)', soon: true }, { t: 'ผู้ช่วยดูแลหลายคน', soon: true }],
+  },
 ]
 
 export const NEAR_QUOTA = 0.8

@@ -74,7 +74,13 @@ export default function Pricing() {
                 </p>
                 <ul className="mt-5 flex-1 space-y-2.5">
                   {p.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2.5"><Check />{f}</li>
+                    <li key={f.t} className={`flex items-start gap-2.5 ${f.soon ? 'text-muted' : ''}`}>
+                      {f.soon ? <span aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none rounded-full border-2 border-dashed border-line" /> : <Check />}
+                      <span>
+                        {f.t}
+                        {f.soon && <span className="ml-2 whitespace-nowrap rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-clay-deep">เร็ว ๆ นี้</span>}
+                      </span>
+                    </li>
                   ))}
                 </ul>
                 <Link to={`/host/new?plan=${p.id}`} className={`${on ? 'btn-primary' : 'btn-ghost'} mt-7 w-full no-underline`}>เลือกแพ็กนี้</Link>
