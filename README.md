@@ -20,6 +20,21 @@ npm run dev     # http://localhost:5174
 npm run build
 ```
 
+## Golden test (ภาพหน้าจอ)
+
+ทุกหน้าถูกถ่ายภาพในสถานะตายตัว (ข้อมูลตัวอย่าง เวลา 14 ก.พ. 2570 10:00 น.) ทั้งจอคอม 1280px และมือถือ 375px
+แล้วเทียบกับภาพที่อนุมัติไว้ใน `web/tests/golden/__golden__/` ทีละพิกเซล
+
+```bash
+cd web
+npx playwright install chromium   # ครั้งแรกครั้งเดียว
+npm run test:golden               # เทียบกับภาพที่อนุมัติ
+npm run test:golden:update        # ตั้งใจเปลี่ยนหน้าตา: ถ่ายภาพใหม่ แล้วดู diff ก่อน commit
+```
+
+ถ้า test ไม่ผ่าน ดูภาพ expected / actual / diff ได้ใน `web/tests/report/index.html`
+ภาพ golden ถ่ายบน Windows ถ้าจะรันบน CI ที่เป็น Linux ต้องถ่ายภาพชุดใหม่บนเครื่องนั้น เพราะฟอนต์เรนเดอร์ต่างกัน
+
 ## หน้าในระบบ
 
 - `/` หน้าแรก: ขั้นตอนใช้งาน และราคา

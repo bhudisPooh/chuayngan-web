@@ -1,0 +1,6 @@
+/* Applied only while taking golden screenshots.
+   Toasts come and go on a timer, so they would make images flaky. */
+div[style*="z-index: 9999"] { display: none !important; }
+/* The soft blurred shadow under the hero envelope renders a little differently
+   on every run (GPU blur), so it is left out of the comparison. */
+.blur-\[8px\] { visibility: hidden !important; }

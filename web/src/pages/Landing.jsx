@@ -14,20 +14,20 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-cream">
       <header className="border-b-2 border-ink">
-        <div className="mx-auto flex min-h-[88px] max-w-[1440px] flex-wrap items-center justify-between gap-4 px-[max(5vw,16px)] py-3">
+        <div className="mx-auto flex min-h-[64px] max-w-[1440px] items-center justify-between gap-4 px-[max(5vw,16px)] py-3 sm:min-h-[88px]">
           <Logo />
-          <nav className="flex flex-wrap items-center gap-x-7 gap-y-2 font-semibold">
-            <a href="#how" className="no-underline">วิธีใช้</a>
-            <a href="#pricing" className="no-underline">ราคา</a>
-            <Link to="/host" className="no-underline">เข้าสู่ระบบ</Link>
-            <Link to="/host/new" className="inline-flex min-h-[46px] items-center border-2 border-ink px-5 no-underline hover:bg-sand">สร้างงาน</Link>
+          <nav className="flex items-center gap-x-7 font-semibold">
+            <a href="#how" className="hidden no-underline md:inline">วิธีใช้</a>
+            <a href="#pricing" className="hidden no-underline md:inline">ราคา</a>
+            <Link to="/host" className="hidden no-underline sm:inline">เข้าสู่ระบบ</Link>
+            <Link to="/host/new" className="inline-flex min-h-[44px] items-center border-2 border-ink px-4 no-underline hover:bg-sand sm:min-h-[46px] sm:px-5">สร้างงาน</Link>
           </nav>
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-[1440px] items-center gap-12 px-[max(5vw,16px)] py-12 lg:grid-cols-12 lg:gap-6 lg:py-16">
+      <section className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)] items-center gap-12 px-[max(5vw,16px)] py-12 lg:grid-cols-12 lg:gap-6 lg:py-16">
         <div className="flex flex-col gap-7 lg:col-span-6">
-          <h1 className="font-display text-[clamp(52px,7vw,92px)] font-normal leading-[1.12] tracking-[-1px]">
+          <h1 className="font-display text-[clamp(44px,7vw,92px)] font-normal leading-[1.12] tracking-[-1px]">
             ใส่ซองได้<br /><span className="whitespace-nowrap"><span className="text-clay">ไม่</span>ต้องมีซอง</span>
           </h1>
           <p className="text-xl leading-relaxed sm:whitespace-nowrap lg:text-[clamp(15px,1.4vw,20px)]">แขกสแกน ใส่ชื่อ โอนเข้าบัญชีเจ้าภาพ ทุกซองถูกจดลงสมุดให้เอง</p>
@@ -37,13 +37,32 @@ export default function Landing() {
             </Link>
             <Link to="/e/demo-wedding" className="text-lg font-semibold underline underline-offset-[6px]">ดูหน้าที่แขกเห็น</Link>
           </div>
-          <div className="flex items-center gap-4 border-t border-line pt-6">
-            <svg aria-hidden="true" width="72" height="72" viewBox="0 0 140 140" className="flex-none -rotate-[14deg]">
-              <circle cx="70" cy="70" r="64" fill="none" stroke="#C8684F" strokeWidth="5" />
-              <circle cx="70" cy="70" r="54" fill="none" stroke="#C8684F" strokeWidth="2" />
-              <text x="70" y="84" textAnchor="middle" fontFamily="Chonburi, serif" fontSize="40" fill="#C8684F">0%</text>
-            </svg>
-            <p className="leading-normal"><strong>ไม่หักจากยอดซอง</strong><br /><span className="text-muted sm:whitespace-nowrap lg:text-[clamp(13px,1.05vw,16px)]">เงินเข้าพร้อมเพย์ของเจ้าภาพโดยตรง จ่ายค่าบริการครั้งเดียวต่องาน</span></p>
+          <div className="flex flex-col gap-3 border-t border-line pt-6">
+          <div className="flex items-center gap-4 sm:gap-5">
+            {/* Rubber stamp: thumps down once on load. */}
+            <div className="cn-stamp flex-none">
+              <svg aria-hidden="true" viewBox="0 0 160 160" className="h-[92px] w-[92px] -rotate-[12deg] sm:h-[116px] sm:w-[116px]">
+                <defs>
+                  <path id="cn-stamp-arc" d="M80 80 m-50 0 a50 50 0 1 1 100 0" />
+                </defs>
+                <g>
+                  <circle cx="80" cy="80" r="74" fill="#F6E1DA" stroke="#C8684F" strokeWidth="6" />
+                  <circle cx="80" cy="80" r="63" fill="none" stroke="#C8684F" strokeWidth="1.8" strokeDasharray="2 4" />
+                  <text fontFamily="Anuphan, sans-serif" fontSize="18" fontWeight="700" letterSpacing="1" fill="#8E4A3A">
+                    <textPath href="#cn-stamp-arc" startOffset="50%" textAnchor="middle">ไม่หักจากยอดซอง</textPath>
+                  </text>
+                  <text x="80" y="102" textAnchor="middle" fontFamily="Chonburi, serif" fontSize="54" fill="#C8684F">0%</text>
+                  <path d="M38 118 H62 M98 118 H122" stroke="#C8684F" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="80" cy="118" r="3" fill="#C8684F" />
+                </g>
+              </svg>
+            </div>
+            <div>
+              <div className="whitespace-nowrap font-display text-[clamp(21px,2.4vw,30px)] leading-tight text-clay-dark">ไม่หักจากยอดซอง</div>
+              <div className="mt-1 text-[15px] sm:text-[17px]">แขกใส่ <strong>{baht(1000)}</strong> เจ้าภาพได้ <strong>{baht(1000)}</strong> เต็ม</div>
+            </div>
+          </div>
+          <p className="text-muted sm:whitespace-nowrap lg:text-[clamp(13px,1.1vw,16px)]">เงินเข้าพร้อมเพย์ของเจ้าภาพโดยตรง จ่ายค่าบริการครั้งเดียวต่องาน</p>
           </div>
         </div>
         <div className="lg:col-span-6 lg:col-start-7">

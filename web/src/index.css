@@ -34,6 +34,10 @@
 .cn-dot { animation: cn-blink 1.4s ease-in-out infinite; }
 .cn-pane { animation: cn-up .4s cubic-bezier(.22,1,.36,1) both; }
 .cn-pop { animation: cn-pop .5s cubic-bezier(.22,1,.36,1) both; }
+/* No delay and no fully transparent start: if a backgrounded tab never runs the
+   animation, the stamp must still be visible. */
+@keyframes cn-stamp { 0% { transform: scale(1.5) rotate(-8deg); opacity: .5 } 60% { transform: scale(.94) rotate(0); opacity: 1 } 80% { transform: scale(1.03) } 100% { transform: scale(1) } }
+.cn-stamp { animation: cn-stamp .55s cubic-bezier(.3,1.4,.5,1); }
 .cn-new > * { animation: cn-flash 1.6s ease-out; }
 
 .cn-lift { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
@@ -44,7 +48,7 @@
 .cn-deco { transition: opacity .35s ease, transform .35s ease; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cn-row, .cn-toast, .cn-garland, .cn-dot, .cn-pane, .cn-pop, .cn-new > * { animation: none; }
+  .cn-row, .cn-toast, .cn-garland, .cn-dot, .cn-pane, .cn-pop, .cn-stamp, .cn-new > * { animation: none; }
   .cn-lift, .cn-flap, .cn-sheet, .cn-seal, .cn-deco { transition: none; }
 }
 

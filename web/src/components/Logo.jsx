@@ -37,8 +37,8 @@ export function Wordmark({ className = 'text-[28px]' }) {
 
 export default function Logo() {
   return (
-    <Link to="/" aria-label="ช่วยงาน หน้าแรก" className="no-underline">
-      <Wordmark />
+    <Link to="/" aria-label="ช่วยงาน หน้าแรก" className="flex-none no-underline">
+      <Wordmark className="text-[22px] sm:text-[28px]" />
     </Link>
   )
 }

@@ -157,12 +157,12 @@ export default function HostDashboard() {
 
         <div className="mt-6 flex flex-wrap items-start gap-6">
           <section className="card min-w-0 flex-[999_1_640px] overflow-hidden shadow-[0_10px_28px_rgba(58,51,44,.05)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-line px-6 py-[18px]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-line px-5 py-[18px] sm:px-6">
               <h2 className="font-display text-2xl font-normal">สมุดซอง</h2>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <label htmlFor="d-search" className="sr-only">ค้นหาชื่อแขก</label>
                 <input id="d-search" placeholder="ค้นหาชื่อแขก" value={q} onChange={(e) => setQ(e.target.value)}
-                  className="min-h-[42px] w-[200px] rounded-xl border-[1.5px] border-line bg-cream px-3.5 text-[15px] outline-none focus:border-ink" />
+                  className="min-h-[42px] w-full rounded-xl sm:w-[200px] border-[1.5px] border-line bg-cream px-3.5 text-[15px] outline-none focus:border-ink" />
                 <div role="group" aria-label="กรองช่องทาง" className="flex rounded-xl bg-sand p-[3px]">
                   {FILTERS.map(([k, label]) => (
                     <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k}
@@ -171,7 +171,42 @@ export default function HostDashboard() {
                 </div>
               </div>
             </div>
-            <div className="overflow-x-auto">
+            {/* Phones: one card per envelope instead of a sideways-scrolling table. */}
+            <ul className="divide-y divide-[#EFE8DD] sm:hidden">
+              {shown.map((g) => {
+                const tag = TAGS[g.method] || TAGS.transfer
+                const locked = quota.locked.has(g.id)
+                return (
+                  <li key={g.id} className={`flex items-start gap-3 px-5 py-3.5 ${g.id === newId ? 'cn-new' : ''}`}>
+                    <div className="min-w-0 flex-1">
+                      {locked ? (
+                        <button type="button" onClick={() => setUpgradeOpen(true)} aria-label="ชื่อถูกซ่อน อัปเกรดเพื่อดู" className="flex items-center gap-2 text-left">
+                          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="flex-none text-clay-dark"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" fill="currentColor" /><path d="M4.5 6V4.5a2.5 2.5 0 015 0V6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                          <span className="select-none font-semibold blur-[5px]" aria-hidden="true">แขกผู้มีเกียรติ</span>
+                        </button>
+                      ) : (
+                        <div className="truncate font-semibold">{g.name}</div>
+                      )}
+                      {!locked && g.message && <div className="mt-0.5 font-hand text-[15px] text-[#6A5F55]">{g.message}</div>}
+                      <div className="mt-1 flex items-center gap-2 text-[13px] text-muted">
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-px text-[12px] font-semibold ${tag.cls}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${tag.dot}`} />{tag.label}
+                        </span>
+                        {thaiTime(g.createdAt)}
+                      </div>
+                    </div>
+                    <div className="flex flex-none items-center gap-1">
+                      <span className="font-bold tabular-nums">{baht(g.amount)}</span>
+                      <button type="button" onClick={() => setPendingDel(locked ? { ...g, name: 'ซองที่ซ่อนไว้' } : g)} aria-label={locked ? 'ลบซองที่ซ่อนไว้' : `ลบ ${g.name}`}
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-clay-dark">
+                        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      </button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="relative hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-0">
                 <thead>
                   <tr className="text-left text-[13px] font-semibold text-muted">

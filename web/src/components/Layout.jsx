@@ -2,17 +2,17 @@ import { NavLink } from 'react-router-dom'
 import Logo from './Logo.jsx'
 
 const navCls = ({ isActive }) =>
-  `rounded-[10px] px-3.5 py-2 font-semibold ${isActive ? 'bg-sand text-ink' : 'text-muted hover:bg-sand'}`
+  `whitespace-nowrap rounded-[10px] px-2 py-2 text-[15px] font-semibold sm:px-3.5 sm:text-base ${isActive ? 'bg-sand text-ink' : 'text-muted hover:bg-sand'}`
 
 export default function Layout({ children }) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="no-print border-b-[1.5px] border-line bg-cream">
-        <div className="mx-auto flex min-h-[76px] max-w-[1280px] flex-wrap items-center justify-between gap-3 px-[max(5vw,16px)] py-3">
+        <div className="mx-auto flex min-h-[64px] max-w-[1280px] items-center justify-between gap-3 px-[max(5vw,16px)] py-3 sm:min-h-[76px]">
           <Logo />
-          <nav className="flex items-center gap-1.5">
+          <nav className="flex items-center gap-1">
             <NavLink to="/host" end className={navCls}>งานของฉัน</NavLink>
-            <NavLink to="/host/new" className="btn-dark min-h-[42px] rounded-xl px-4">สร้างงาน</NavLink>
+            <NavLink to="/host/new" className="btn-dark min-h-[42px] whitespace-nowrap rounded-xl px-3 text-[15px] sm:px-4 sm:text-base">สร้างงาน</NavLink>
           </nav>
         </div>
       </header>
