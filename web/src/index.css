@@ -59,3 +59,8 @@
   body { background: white; }
   /* @page size is set by the sign page, per chosen size */
 }
+
+/* Live dot on the guest book: a slow pulse, still for reduced motion. */
+@keyframes cn-live { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+.cn-live { animation: cn-live 2s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce) { .cn-live { animation: none } }

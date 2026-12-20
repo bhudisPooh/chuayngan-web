@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import toast from 'react-hot-toast'
@@ -10,6 +10,10 @@ import { EVENT_TYPES, PLANS, planFor } from '../lib/eventTypes.js'
 import { baht, thaiDate, thaiTime } from '../lib/format.js'
 import { api, errorText } from '../lib/api.js'
 import { useLoad } from '../lib/useLoad.js'
+
+// How often the open guest book asks for new envelopes. Only while the tab is
+// visible, so a phone in a pocket does not keep the free server awake.
+const LIVE_MS = 5000
 
 const FILTERS = [['all', 'ทั้งหมด'], ['transfer', 'โอน'], ['cash', 'ซองกระดาษ']]
 const TAGS = {
@@ -45,6 +49,39 @@ export default function HostDashboard() {
   const [newId, setNewId] = useState(null)
   const [pendingDel, setPendingDel] = useState(null)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
+  const seen = useRef(null)
+
+  // Live guest book: poll while the page is visible, and right away when the
+  // host comes back to the tab. New envelopes get a toast and the highlight.
+  const { reload } = load
+  useEffect(() => {
+    let busy = false
+    const tick = async () => {
+      if (busy || document.visibilityState !== 'visible') return
+      busy = true
+      try { await reload() } finally { busy = false }
+    }
+    const id = setInterval(tick, LIVE_MS)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick) }
+  }, [reload])
+
+  const gotGifts = load.data?.book.gifts
+  useEffect(() => {
+    if (!gotGifts) return
+    const ids = new Set(gotGifts.map((g) => g.id))
+    if (seen.current) {
+      const fresh = gotGifts.filter((g) => !seen.current.has(g.id) && g.method === 'transfer')
+      if (fresh.length) {
+        const last = fresh[fresh.length - 1]
+        setNewId(last.id)
+        toast.success(fresh.length > 1
+          ? `ซองใหม่ ${fresh.length} ซอง`
+          : `ซองใหม่${last.name ? ` จาก ${last.name}` : ''} ${baht(last.amount)}`)
+      }
+    }
+    seen.current = ids
+  }, [gotGifts])
 
   const wait = pageState(load)
   if (wait) return wait
@@ -194,7 +231,12 @@ export default function HostDashboard() {
         <div className="mt-6 flex flex-wrap items-start gap-6">
           <section className="card min-w-0 flex-[999_1_640px] overflow-hidden shadow-[0_10px_28px_rgba(58,51,44,.05)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-line px-5 py-[18px] sm:px-6">
-              <h2 className="font-display text-2xl font-normal">สมุดซอง</h2>
+              <h2 className="flex items-center gap-2.5 font-display text-2xl font-normal">
+                สมุดซอง
+                <span className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold text-sage-dark" title="ซองใหม่ขึ้นเองโดยไม่ต้องรีเฟรช">
+                  <span aria-hidden="true" className="cn-live h-2 w-2 rounded-full bg-sage-dark" />อัปเดตสด
+                </span>
+              </h2>
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <label htmlFor="d-search" className="sr-only">ค้นหาชื่อแขก</label>
                 <input id="d-search" placeholder="ค้นหาชื่อแขก" value={q} onChange={(e) => setQ(e.target.value)}
