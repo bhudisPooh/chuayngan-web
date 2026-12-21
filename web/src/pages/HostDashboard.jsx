@@ -14,6 +14,23 @@ import { useLoad } from '../lib/useLoad.js'
 // How often the open guest book asks for new envelopes. Only while the tab is
 // visible, so a phone in a pocket does not keep the free server awake.
 const LIVE_MS = 5000
+// The guest book shows the newest envelopes first and grows on request, so a
+// 1,000-guest event is still a short page. Search and filters cover every row.
+const PAGE = 20
+const MORE = 50
+
+// Phones get cards, wider screens a table; only the one in use is rendered.
+function useWide() {
+  const mq = '(min-width: 640px)'
+  const [wide, setWide] = useState(() => window.matchMedia(mq).matches)
+  useEffect(() => {
+    const m = window.matchMedia(mq)
+    const on = () => setWide(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return wide
+}
 
 const FILTERS = [['all', 'ทั้งหมด'], ['transfer', 'โอน'], ['cash', 'ซองกระดาษ']]
 const TAGS = {
@@ -50,6 +67,10 @@ export default function HostDashboard() {
   const [pendingDel, setPendingDel] = useState(null)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const seen = useRef(null)
+  const [limit, setLimit] = useState(PAGE)
+  const wide = useWide()
+  // A new search or filter starts again from the top of the book.
+  useEffect(() => { setLimit(PAGE) }, [q, filter])
 
   // Live guest book: poll while the page is visible, and right away when the
   // host comes back to the tab. New envelopes get a toast and the highlight.
@@ -100,6 +121,8 @@ export default function HostDashboard() {
   const shown = gifts
     .filter((g) => filter === 'all' || g.method === filter)
     .filter((g) => !needle || (!quota.locked.has(g.id) && g.name.toLowerCase().includes(needle)))
+  const visible = shown.slice(0, limit)
+  const left = shown.length - visible.length
 
   async function addCash(e) {
     e.preventDefault()
@@ -149,6 +172,22 @@ export default function HostDashboard() {
           <div className="min-w-0 flex-[1_1_420px]">
             <p className="text-[15px] text-muted">{t.ribbon} · {thaiDate(event.date)}{event.venue ? ` · ${event.venue}` : ''}</p>
             <h1 className="mt-1.5 font-display text-[clamp(32px,4vw,44px)] font-normal leading-tight">{event.title}</h1>
+            {/* Current plan, always visible, with a way up when there is one. */}
+            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-line bg-surface px-3 py-1 text-[14px]">
+                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${quota.plan.price === 0 ? 'bg-muted' : 'bg-gold'}`} />
+                <span>แพ็ก<strong>{quota.plan.name}</strong></span>
+                <span className="text-muted">· {quota.quota === Infinity ? 'ไม่จำกัดแขก' : `เห็นชื่อ ${quota.quota.toLocaleString('th-TH')} ซองโอน`}</span>
+                {event.paid === false && <span className="font-semibold text-clay-dark">· ยังไม่ชำระ</span>}
+              </span>
+              {event.paid !== false && quota.upgrades.length > 0 && (
+                <button type="button" onClick={() => setUpgradeOpen(true)}
+                  aria-label="อัปเกรดแพ็กเกจ"
+                  className="min-h-[36px] rounded-full px-1 text-[14px] font-semibold text-clay-dark underline underline-offset-4 hover:text-ink">
+                  อัปเกรด
+                </button>
+              )}
+            </div>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link to={`/host/events/${slug}/sign`} className="btn-primary no-underline">
@@ -250,8 +289,8 @@ export default function HostDashboard() {
               </div>
             </div>
             {/* Phones: one card per envelope instead of a sideways-scrolling table. */}
-            <ul className="divide-y divide-[#EFE8DD] sm:hidden">
-              {shown.map((g) => {
+            {!wide && <ul className="divide-y divide-[#EFE8DD]">
+              {visible.map((g) => {
                 const tag = TAGS[g.method] || TAGS.transfer
                 const locked = quota.locked.has(g.id)
                 return (
@@ -284,8 +323,8 @@ export default function HostDashboard() {
                   </li>
                 )
               })}
-            </ul>
-            <div className="relative hidden overflow-x-auto sm:block">
+            </ul>}
+            {wide && <div className="relative overflow-x-auto">
               <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-0">
                 <thead>
                   <tr className="text-left text-[13px] font-semibold text-muted">
@@ -297,7 +336,7 @@ export default function HostDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((g) => {
+                  {visible.map((g) => {
                     const tag = TAGS[g.method] || TAGS.transfer
                     // Locked rows never put the real name or wish in the page, only a blurred stand-in.
                     const locked = quota.locked.has(g.id)
@@ -336,11 +375,26 @@ export default function HostDashboard() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </div>}
             {shown.length === 0 && (
               <p className="px-6 py-10 text-center text-muted">{gifts.length ? 'ไม่พบชื่อนี้ในสมุดซอง' : 'ยังไม่มีใครใส่ซอง ลองส่งลิงก์ให้แขกดูก่อน'}</p>
             )}
-            <div className="border-t border-line px-6 py-3 text-[13px] text-muted">แสดง {shown.length} จาก {gifts.length} รายการ</div>
+            {left > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2 border-t border-line px-5 py-4">
+                <button type="button" onClick={() => setLimit((n) => n + MORE)} className="btn-ghost min-h-[44px]">
+                  ดูเพิ่มอีก {Math.min(MORE, left)} ซอง
+                </button>
+                {left > MORE && (
+                  <button type="button" onClick={() => setLimit(shown.length)} className="min-h-[44px] px-3 text-[15px] text-muted underline underline-offset-2 hover:text-ink">
+                    ดูทั้งหมด
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="border-t border-line px-6 py-3 text-[13px] text-muted">
+              แสดง {visible.length.toLocaleString('th-TH')} จาก {shown.length.toLocaleString('th-TH')} ซอง{shown.length !== gifts.length ? ` (ทั้งหมด ${gifts.length.toLocaleString('th-TH')})` : ''}
+              {left > 0 && ' · ค้นหาชื่อได้จากทุกซอง'}
+            </div>
           </section>
 
           <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">

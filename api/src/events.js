@@ -23,7 +23,7 @@ const giftRow = (g) => ({ id: g.id, name: g.name, message: g.message, amount: Nu
 
 // Loads an event the signed-in host owns. Someone else's event looks like no event.
 export async function ownEvent(db, req) {
-  const [e] = await db.query('select * from events where slug = $1 and host_id = $2', [req.params.slug, req.user.id])
+  const [e] = await db.query('select * from events where slug = $1 and host_id = $2 and deleted_at is null', [req.params.slug, req.user.id])
   if (!e) throw new HttpError(404, 'not_found')
   return e
 }
@@ -40,11 +40,19 @@ async function guestBook(db, e) {
 export function eventsRouter({ db }) {
   const r = Router()
 
+  // The dashboard polls every few seconds. "no-cache" makes the browser ask again
+  // with the ETag Express already sends, so an unchanged guest book costs a 304
+  // with no body instead of the whole list.
+  r.use((req, res, next) => {
+    if (req.method === 'GET') res.set('cache-control', 'private, no-cache')
+    next()
+  })
+
   r.get('/events', async (req, res) => {
     const rows = await db.query(
       `select e.*, coalesce(sum(g.amount), 0) as total, count(g.id)::int as gift_count
        from events e left join gifts g on g.event_slug = e.slug
-       where e.host_id = $1 group by e.slug order by e.created_at desc`,
+       where e.host_id = $1 and e.deleted_at is null group by e.slug order by e.created_at desc`,
       [req.user.id],
     )
     res.json(rows.map((e) => ({ ...eventOut(e), total: Number(e.total), giftCount: e.gift_count })))
@@ -77,6 +85,17 @@ export function eventsRouter({ db }) {
     const vals = keys.map((k) => (k === 'photos' ? JSON.stringify(b[k]) : b[k]))
     const [u] = await db.query(`update events set ${sets.join(', ')} where slug = $1 returning *`, [e.slug, ...vals])
     res.json(eventOut(u))
+  })
+
+  // Delete an event. Guests' names, wishes and slips are erased for good; the event
+  // row stays hidden so payment records keep pointing at something.
+  r.delete('/events/:slug', async (req, res) => {
+    const e = await ownEvent(db, req)
+    await db.tx(async (t) => {
+      await t.query('delete from gifts where event_slug = $1', [e.slug])
+      await t.query('update events set deleted_at = now(), photos = $2 where slug = $1', [e.slug, '[]'])
+    })
+    res.status(204).end()
   })
 
   // The guest book. Names past the plan's quota never leave the server until the host upgrades.

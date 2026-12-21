@@ -10,7 +10,19 @@ export class ApiError extends Error {
   }
 }
 
-async function call(method, path, body) {
+// A random id for this phone, so the anti-spam limit counts phones, not the
+// shared Wi-Fi of a whole wedding hall. It identifies nothing about the guest.
+function deviceId() {
+  try {
+    let id = localStorage.getItem('cn-device')
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem('cn-device', id) }
+    return id
+  } catch {
+    return undefined
+  }
+}
+
+async function call(method, path, body, extra = {}) {
   const res = await fetch(path, {
     method,
     credentials: 'same-origin',
@@ -18,6 +30,7 @@ async function call(method, path, body) {
       // The API refuses writes without this header (CSRF guard).
       'x-requested-with': 'chuayngan',
       ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v)),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
@@ -40,6 +53,7 @@ export const api = {
   event: (slug) => get(`/api/events/${enc(slug)}`),
   createEvent: (input) => post('/api/events', input),
   updateEvent: (slug, patch) => call('PATCH', `/api/events/${enc(slug)}`, patch),
+  deleteEvent: (slug) => call('DELETE', `/api/events/${enc(slug)}`),
 
   guestBook: (slug) => get(`/api/events/${enc(slug)}/gifts`),
   addCash: (slug, gift) => post(`/api/events/${enc(slug)}/gifts`, gift),
@@ -52,7 +66,7 @@ export const api = {
   payment: (slug, id) => get(`/api/events/${enc(slug)}/payments/${enc(id)}`),
 
   publicEvent: (slug) => get(`/api/public/events/${enc(slug)}`),
-  sendGift: (slug, gift) => post(`/api/public/events/${enc(slug)}/gifts`, gift),
+  sendGift: (slug, gift) => call('POST', `/api/public/events/${enc(slug)}/gifts`, gift, { 'x-device': deviceId() }),
 }
 
 // Thai message for an API error, for toasts.

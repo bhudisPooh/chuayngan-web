@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { EVENT_TYPES, SIGN_THEMES, SIGN_SIZES, themeFor, sizeFor, photoLimit, planFor } from '../lib/eventTypes.js'
 import { PhotoPanel } from '../components/SignPhotos.jsx'
 import { SignSheet, TentFace } from '../components/SignSheet.jsx'
+import FitPreview from '../components/FitPreview.jsx'
 import { pageState } from '../components/PageState.jsx'
 import { api, errorText } from '../lib/api.js'
 import { useLoad } from '../lib/useLoad.js'
@@ -12,21 +13,6 @@ const DECOR_NAMES = { jasmine: 'พวงมะลิ', lotus: 'ดอกบั�
 const PX_PER_CM = 560 / 14.8
 
 // Shrinks a fixed-size sign to fit the screen. Print ignores it.
-function FitPreview({ width, height, children }) {
-  const box = useRef(null)
-  const [scale, setScale] = useState(1)
-  useEffect(() => {
-    const el = box.current
-    const ro = new ResizeObserver(([e]) => setScale(Math.min(1, e.contentRect.width / width)))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [width])
-  return (
-    <div ref={box} className="w-full" style={{ maxWidth: width }}>
-      <div className="origin-top-left shadow-[0_20px_50px_rgba(58,51,44,.18)]" style={{ width, height, zoom: scale }}>{children}</div>
-    </div>
-  )
-}
 
 // Size picker card: what each size is good for, in plain words.
 function SizePicker({ size, onPick }) {

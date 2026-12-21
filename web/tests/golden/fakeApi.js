@@ -61,6 +61,7 @@ export async function fakeApi(page, data, { signedIn = true } = {}) {
       const rest = x[2] || ''
       if (rest === '' && m === 'GET') return json(route, 200, eventOut(e))
       if (rest === '' && m === 'PATCH') { Object.assign(e, body); return json(route, 200, eventOut(e)) }
+      if (rest === '' && m === 'DELETE') { state.events = state.events.filter((x) => x !== e); return route.fulfill({ status: 204 }) }
       if (rest === '/gifts' && m === 'GET') {
         const gs = giftsOf(e.slug)
         const q = quotaStatus(eventOut(e), gs)

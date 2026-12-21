@@ -276,6 +276,63 @@ describe('โควตาแขก', () => {
   })
 })
 
+describe('แขกเยอะในงานเดียว', () => {
+  test('แขกหลายคนใช้ Wi-Fi เดียวกันใส่ซองได้ แต่เครื่องเดียวส่งรัว ๆ ถูกชะลอ', async () => {
+    const { app } = await setup({}, { rateLimit: true })
+    const a = await signedIn(app)
+    const e = await paidEvent(a)
+    const send = (dev) => request(app).post(`/api/public/events/${e.slug}/gifts`)
+      .set('x-requested-with', 'chuayngan').set('x-device', dev).send({ name: 'แขก', amount: 100 })
+    // 40 phones behind one IP: all get in.
+    for (let i = 0; i < 40; i++) assert.equal((await send(`phone-${String(i).padStart(4, '0')}`)).status, 201)
+    // One phone: 10 go through, the 11th is slowed down.
+    for (let i = 0; i < 10; i++) assert.equal((await send('spammer-0001')).status, 201)
+    assert.equal((await send('spammer-0001')).status, 429)
+  })
+
+  test('สมุดซองที่ไม่เปลี่ยนตอบ 304 ไม่ส่งรายชื่อซ้ำ', async () => {
+    const { app } = await setup()
+    const a = await signedIn(app)
+    const e = await paidEvent(a)
+    const first = await a.get(`/api/events/${e.slug}/gifts`)
+    assert.equal(first.status, 200)
+    assert.match(first.headers['cache-control'], /no-cache/)
+    const again = await a.raw.get(`/api/events/${e.slug}/gifts`).set('if-none-match', first.headers.etag)
+    assert.equal(again.status, 304)
+    await a.post(`/api/events/${e.slug}/gifts`).send({ name: 'ใหม่', amount: 1 })
+    assert.equal((await a.raw.get(`/api/events/${e.slug}/gifts`).set('if-none-match', first.headers.etag)).status, 200)
+  })
+})
+
+describe('แก้ไขและลบงาน', () => {
+  let db, app, a
+  before(async () => { ({ db, app } = await setup()); a = await signedIn(app) })
+
+  test('แก้ชื่องานและวันที่ได้ แต่เปลี่ยนแพ็กเองไม่ได้', async () => {
+    const e = await paidEvent(a)
+    const u = await a.patch(`/api/events/${e.slug}`).send({ title: 'ชื่อใหม่', date: '2027-05-01' })
+    assert.equal(u.status, 200)
+    assert.equal(u.body.title, 'ชื่อใหม่')
+    assert.equal(u.body.date, '2027-05-01')
+    assert.equal((await a.patch(`/api/events/${e.slug}`).send({ title: '' })).status, 400)
+    assert.equal((await a.patch(`/api/events/${e.slug}`).send({ plan: 'premium' })).status, 400)
+  })
+
+  test('ลบงาน: หายจากรายการและหน้าแขก ซองถูกลบ แต่ประวัติจ่ายเงินยังอยู่', async () => {
+    const e = await paidEvent(a)
+    await request(app).post(`/api/public/events/${e.slug}/gifts`).set('x-requested-with', 'chuayngan').send({ name: 'แขก', amount: 100 })
+    const b = await otherHost(db, app)
+    assert.equal((await b.delete(`/api/events/${e.slug}`)).status, 404)
+    assert.equal((await a.delete(`/api/events/${e.slug}`)).status, 204)
+    assert.ok(!(await a.get('/api/events')).body.some((x) => x.slug === e.slug))
+    assert.equal((await a.get(`/api/events/${e.slug}`)).status, 404)
+    assert.equal((await request(app).get(`/api/public/events/${e.slug}`)).status, 404)
+    assert.equal((await db.query('select count(*)::int as n from gifts where event_slug = $1', [e.slug]))[0].n, 0)
+    assert.ok((await db.query('select count(*)::int as n from payments where event_slug = $1', [e.slug]))[0].n > 0)
+    assert.equal((await a.delete(`/api/events/${e.slug}`)).status, 404)
+  })
+})
+
 describe('ชำระค่าบริการ (โหมดทดลอง)', () => {
   let app, a
   before(async () => {

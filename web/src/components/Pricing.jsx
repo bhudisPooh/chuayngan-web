@@ -11,9 +11,7 @@ const AVG_GIFT = 500 // example only, labelled as such on the page
 const PERCENT_FEE = 0.02 // example only, labelled as such on the page
 
 const recommend = (guests) => PLANS.find((p) => p.quota >= guests) || PLANS[PLANS.length - 1]
-const perGuest = (p, guests) => p.price / Math.min(guests, p.quota)
 const FREE = ALL_PLANS.find((p) => p.price === 0)
-const satang = (n) => `฿${n.toFixed(2).replace(/\.00$/, '')}`
 
 function Check({ tone = 'sage' }) {
   const [bg, fg] = tone === 'clay' ? ['#F6E1DA', '#A9543F'] : ['#E4EEE7', '#4E7A5E']
@@ -70,7 +68,7 @@ export default function Pricing() {
                 <p className="text-sm text-muted">{p.guests}</p>
                 <p className={`mt-3 rounded-[10px] px-3 py-2 text-[15px] ${fits ? 'bg-sage-soft text-sage-dark' : 'bg-[#F5EBD3] text-[#8A6A2E]'}`}>
                   {fits
-                    ? <>ตกแขกละ <strong>{satang(perGuest(p, guests))}</strong> ที่แขก {guests.toLocaleString('en-US')} คน</>
+                    ? <>พอสำหรับแขก <strong>{guests.toLocaleString('en-US')} คน</strong>{p.quota === Infinity ? ' และมากกว่านั้น' : ''}</>
                     : <>แขกเกินแพ็กยังใส่ซองได้ แต่ต้องอัปเกรดเพื่อดูชื่อครบ</>}
                 </p>
                 <ul className="mt-5 flex-1 space-y-2.5">
