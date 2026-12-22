@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import request from 'supertest'
 import { setup, agent, signedIn, otherHost, wedding, paidEvent, addTransfers, PNG } from './helpers.js'
 import { checkConfig } from '../src/config.js'
-import { slipokClient } from '../src/payments.js'
+import { slipokClient, receiverMatches } from '../src/payments.js'
 import { HttpError } from '../src/errors.js'
 
 describe('ระบบพื้นฐาน', () => {
@@ -150,6 +150,23 @@ describe('แขกใส่ซอง', () => {
     assert.deepEqual(Object.keys(pub).sort(), ['accountName', 'date', 'hosts', 'open', 'promptpay', 'signTheme', 'slug', 'title', 'type', 'venue'].filter((k) => k in pub).sort())
     assert.equal(pub.gifts, undefined)
     assert.equal(pub.plan, undefined)
+  })
+
+  test('มีแขกโอนแล้ว เปลี่ยนพร้อมเพย์หรือชื่อบัญชีไม่ได้', async () => {
+    const e = await paidEvent(a)
+    // Before any transfer the host may still fix a typo.
+    assert.equal((await a.patch(`/api/events/${e.slug}`).send({ promptpay: '0899999999' })).status, 200)
+    await a.post(`/api/events/${e.slug}/gifts`).send({ name: 'ซองกระดาษ', amount: 500 })
+    assert.equal((await a.patch(`/api/events/${e.slug}`).send({ promptpay: '0811111111' })).status, 200)
+    await request(app).post(`/api/public/events/${e.slug}/gifts`).set('x-requested-with', 'chuayngan').send({ name: 'ก', amount: 100 })
+    for (const change of [{ promptpay: '0822222222' }, { accountName: 'คนอื่น' }]) {
+      const r = await a.patch(`/api/events/${e.slug}`).send(change)
+      assert.equal(r.status, 409)
+      assert.equal(r.body.error, 'promptpay_locked')
+    }
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.promptpay, '0811111111')
+    // Other details, and the same number again, still save.
+    assert.equal((await a.patch(`/api/events/${e.slug}`).send({ title: 'ใหม่', promptpay: '081-111-1111' })).status, 200)
   })
 
   test('แขกใส่ซองพร้อมสลิป เจ้าภาพเห็นในสมุดและเปิดสลิปได้', async () => {
@@ -440,7 +457,8 @@ describe('ชำระค่าบริการ (โอนพร้อมเ�
     },
   }
   const slip = PNG
-  const bankOk = (amount, transRef) => ({ success: true, transRef, amount })
+  const toUs = { displayName: 'ช่วยงาน', proxy: { type: 'MSISDN', value: 'xxx-xxx-5678' } }
+  const bankOk = (amount, transRef, receiver = toUs) => ({ success: true, transRef, amount, receiver })
   const pay = (e, body = { method: 'promptpay' }) => a.post(`/api/events/${e.slug}/checkout`).send(body)
 
   before(async () => {
@@ -505,6 +523,25 @@ describe('ชำระค่าบริการ (โอนพร้อมเ�
     assert.equal(r.body.status, 'paid')
   })
 
+  test('สลิปที่โอนให้คนอื่นเปิดงานไม่ได้ แม้ SlipOK จะผ่าน', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const p = (await pay(e)).body
+    for (const receiver of [
+      { displayName: 'คนอื่น', proxy: { type: 'MSISDN', value: 'xxx-xxx-9999' } },
+      { displayName: 'คนอื่น' },
+      null,
+    ]) {
+      next = bankOk(299, 'TX-OTHER', receiver)
+      const r = await a.post(`/api/events/${e.slug}/payments/${p.id}/slip`).send({ slip })
+      assert.equal(r.status, 400)
+      assert.equal(r.body.error, 'slip_wrong_receiver')
+    }
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, false)
+    // The bank reference was not used up: the right slip still works.
+    next = bankOk(299, 'TX-OTHER')
+    assert.equal((await a.post(`/api/events/${e.slug}/payments/${p.id}/slip`).send({ slip })).body.status, 'paid')
+  })
+
   test('ไฟล์ที่ไม่ใช่รูปถูกปฏิเสธก่อนถึง SlipOK', async () => {
     calls = []
     const e = (await a.post('/api/events').send(wedding())).body
@@ -566,6 +603,24 @@ describe('SlipOK client', () => {
       const c = slipokClient({ branchId: 'b', apiKey: 'k', fetchImpl: reply(400, { code, message: 'x' }), log: silentLog })
       await assert.rejects(c.verify(args), (e) => e.code === error || e.error === error || e.message === error)
     }
+  })
+})
+
+describe('เทียบบัญชีผู้รับในสลิป', () => {
+  const us = { promptpay: '0812345678', accountName: 'นาย ภูดิส พลานุสนธิ์' }
+  test('ตัวเลขที่ธนาคารโชว์ต้องตรงกับพร้อมเพย์เรา', () => {
+    assert.equal(receiverMatches({ proxy: { value: 'xxx-xxx-5678' } }, us), true)
+    assert.equal(receiverMatches({ proxy: { value: '081-234-5678' } }, us), true)
+    assert.equal(receiverMatches({ proxy: { value: '+66812345678' } }, us), true)
+    assert.equal(receiverMatches({ proxy: { value: 'xxx-xxx-5679' } }, us), false)
+    assert.equal(receiverMatches({ proxy: { value: 'x-xxxx-xxxxx-56-78' } }, us), false) // longer than ours: a national ID
+  })
+  test('ไม่มีตัวเลขให้เทียบ: ใช้ชื่อจริงของเจ้าของบัญชี', () => {
+    assert.equal(receiverMatches({ displayName: 'นาย ภูดิส พ' }, us), true)
+    assert.equal(receiverMatches({ name: 'MR. BHUDIS P' }, { ...us, accountName: 'Bhudis Palanuson' }), true)
+    assert.equal(receiverMatches({ displayName: 'นาย สมชาย ใจดี' }, us), false)
+    assert.equal(receiverMatches(undefined, us), false)
+    assert.equal(receiverMatches({ displayName: 'ภูดิส' }, { ...us, accountName: '' }), false)
   })
 })
 
