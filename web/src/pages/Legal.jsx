@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom'
+import { MessageCircle } from 'lucide-react'
 import Layout from '../components/Layout.jsx'
+import { Seal } from '../components/Logo.jsx'
 import { BOOK_KEEP_YEARS, SLIP_KEEP_DAYS } from '../lib/eventTypes.js'
 
 // DRAFT: written by the team, not a lawyer. Have both pages reviewed before launch,
-// and fill in CONTACT and the retention / refund numbers that are marked below.
-export const CONTACT = null // TODO: support email or LINE OA before launch
+// and confirm the retention / refund numbers that are marked below.
+// Our LINE Official Account: hosts and guests reach us here, also to use their data rights.
+export const CONTACT = { id: '@261pdzti', url: 'https://line.me/R/ti/p/@261pdzti' }
 const UPDATED = '22 ธันวาคม 2569'
 
 function Page({ title, children }) {
@@ -12,7 +15,7 @@ function Page({ title, children }) {
     <Layout>
       {import.meta.env.DEV && (
         <p className="no-print bg-[#F8EED6] px-4 py-2 text-center text-sm">
-          ร่าง: ต้องให้ผู้รู้กฎหมายตรวจ และใส่ช่องทางติดต่อก่อนเปิดใช้จริง (เห็นเฉพาะตอนพัฒนา)
+          ร่าง: ต้องให้ผู้รู้กฎหมายตรวจก่อนเปิดใช้จริง (เห็นเฉพาะตอนพัฒนา)
         </p>
       )}
       <article className="mx-auto max-w-[720px] px-[max(5vw,16px)] py-12 leading-relaxed [&_h2]:mt-9 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-normal [&_li]:mt-1.5 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6">
@@ -20,7 +23,16 @@ function Page({ title, children }) {
         <p className="!mt-2 text-sm text-muted">ปรับปรุงล่าสุด {UPDATED}</p>
         {children}
         <h2>ติดต่อเรา</h2>
-        <p>{CONTACT || 'ช่องทางติดต่อจะประกาศก่อนเปิดให้บริการ'}</p>
+        <div className="card mt-4 flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
+          <Seal size={64} className="flex-none" />
+          <div className="flex-1">
+            <div className="text-lg font-semibold">LINE ช่วยงาน <span className="whitespace-nowrap text-muted">{CONTACT.id}</span></div>
+            <div className="mt-1 text-[15px] text-muted">สอบถามการใช้งาน หรือขอดู แก้ ลบข้อมูล</div>
+          </div>
+          <a href={CONTACT.url} target="_blank" rel="noopener noreferrer" className="btn-dark flex-none no-underline">
+            <MessageCircle size={20} aria-hidden="true" /> ทักแชต LINE
+          </a>
+        </div>
       </article>
     </Layout>
   )
