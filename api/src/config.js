@@ -21,7 +21,15 @@ export const config = {
     callbackUrl: env.LINE_CALLBACK_URL || 'http://localhost:5174/auth/line/callback',
   },
   // demo: payments succeed at once without money. omise: real charges.
+  // slip: PromptPay to our own account, slip checked by SlipOK.
   paymentMode: env.PAYMENT_MODE || 'demo',
+  slip: {
+    branchId: env.SLIPOK_BRANCH_ID || '',
+    apiKey: env.SLIPOK_API_KEY || '',
+    // Our PromptPay (phone or national ID) that service fees are paid into, and the name on it.
+    promptpay: (env.BILLING_PROMPTPAY || '').replace(/\D/g, ''),
+    accountName: env.BILLING_ACCOUNT_NAME || '',
+  },
   omise: {
     secretKey: env.OMISE_SECRET_KEY || '',
     publicKey: env.OMISE_PUBLIC_KEY || '',
@@ -33,12 +41,12 @@ export function checkConfig(c = config) {
   const problems = []
   if (c.env === 'production') {
     if (c.devLogin) problems.push('DEV_LOGIN must be off in production')
-    if (c.paymentMode !== 'omise') problems.push('PAYMENT_MODE must be omise in production')
+    if (!['omise', 'slip'].includes(c.paymentMode)) problems.push('PAYMENT_MODE must be omise or slip in production')
     if (!/^postgres(ql)?:\/\//.test(c.databaseUrl)) problems.push(`DATABASE_URL must point at Postgres in production (${c.databaseUrl.startsWith('file:') ? 'it is empty' : 'it must start with postgresql://'})`)
     if (!c.cookieSecure) problems.push('COOKIE_SECURE must be on in production')
   }
   if (!c.devLogin && !(c.line.channelId && c.line.channelSecret)) problems.push('LINE_CHANNEL_ID and LINE_CHANNEL_SECRET are needed when DEV_LOGIN is off')
-  // A missing Omise key does not stop the server: the site runs and checkout answers
+  // A missing Omise or SlipOK key does not stop the server: the site runs and checkout answers
   // payments_not_ready until the key is set.
   return problems
 }

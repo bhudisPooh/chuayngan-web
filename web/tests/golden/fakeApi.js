@@ -6,7 +6,7 @@ import { quotaStatus, planFor, PLANS } from '../../../shared/rules.js'
 
 const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
 
-export async function fakeApi(page, data, { signedIn = true } = {}) {
+export async function fakeApi(page, data, { signedIn = true, payments = 'demo' } = {}) {
   const state = { signedIn, events: structuredClone(data.events), gifts: structuredClone(data.gifts), seq: 0 }
   const find = (slug) => state.events.find((e) => e.slug === slug)
   const giftsOf = (slug) => state.gifts.filter((g) => g.eventSlug === slug).sort((a, b) => a.createdAt - b.createdAt)
@@ -21,7 +21,7 @@ export async function fakeApi(page, data, { signedIn = true } = {}) {
     const body = req.postData() ? JSON.parse(req.postData()) : {}
     let x
 
-    if (p === '/api/options') return json(route, 200, { login: { line: false, dev: true }, payments: 'demo', omisePublicKey: null })
+    if (p === '/api/options') return json(route, 200, { login: { line: false, dev: true }, payments, omisePublicKey: null })
     if (p === '/auth/dev-login') { state.signedIn = true; return json(route, 200, { ok: true }) }
     if (p === '/auth/logout') { state.signedIn = false; return json(route, 200, { ok: true }) }
 
@@ -79,6 +79,16 @@ export async function fakeApi(page, data, { signedIn = true } = {}) {
       if ((x = rest.match(/^\/gifts\/([^/]+)$/)) && m === 'DELETE') {
         state.gifts = state.gifts.filter((g) => g.id !== x[1])
         return json(route, 200, { ok: true })
+      }
+      if (rest === '/checkout' && payments === 'slip') {
+        const plan = PLANS.find((pl) => pl.id === body.plan) || planFor(e)
+        state.pendingPlan = plan.id
+        return json(route, 201, { id: 'pay-1', kind: 'plan', plan: plan.id, amount: plan.price, status: 'pending', payTo: { promptpay: '0812345678', accountName: 'ช่วยงาน' } })
+      }
+      if (rest === '/payments/pay-1/slip') {
+        if (!body.slip?.startsWith('data:image/')) return json(route, 400, { error: 'invalid' })
+        Object.assign(e, { paid: true, plan: state.pendingPlan })
+        return json(route, 200, { id: 'pay-1', kind: 'plan', plan: state.pendingPlan, status: 'paid' })
       }
       if (rest === '/checkout') {
         const plan = PLANS.find((pl) => pl.id === body.plan) || planFor(e)

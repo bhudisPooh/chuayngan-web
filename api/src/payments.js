@@ -1,9 +1,11 @@
 // Service fees: the plan price at checkout, and the difference on upgrade.
-// In demo mode every payment succeeds at once. In omise mode a payment is only
-// marked paid after we read the charge back from Omise ourselves.
+// demo: every payment succeeds at once. omise: paid only after we read the charge
+// back from Omise ourselves. slip: the host transfers by PromptPay straight to our
+// account and uploads the slip; SlipOK checks it with the bank before anything opens.
 import { Router } from 'express'
+import { rateLimit } from 'express-rate-limit'
 import { HttpError } from './errors.js'
-import { parse, checkout, upgrade } from './validate.js'
+import { parse, checkout, upgrade, slipUpload } from './validate.js'
 import { ownEvent, eventOut } from './events.js'
 import { PLANS, planFor } from '../../shared/rules.js'
 
@@ -25,7 +27,49 @@ export function omiseClient({ secretKey, fetchImpl = fetch }) {
   }
 }
 
-const paymentOut = (p, extra = {}) => ({ id: p.id, kind: p.kind, plan: p.plan, amount: p.amount, status: p.status, ...extra })
+// SlipOK error codes we tell the host about; anything else is our setup or theirs.
+const SLIP_ERRORS = {
+  1012: [409, 'slip_used'],
+  1013: [400, 'slip_wrong_amount'],
+  1014: [400, 'slip_wrong_receiver'],
+  1006: [400, 'slip_invalid'],
+  1007: [400, 'slip_invalid'],
+  1008: [400, 'slip_invalid'],
+  1011: [400, 'slip_invalid'],
+  1009: [503, 'slip_check_busy'],
+  1010: [503, 'slip_check_busy'],
+}
+
+export function slipokClient({ branchId, apiKey, fetchImpl = fetch, log = console }) {
+  return {
+    // Checks a slip image with the bank: real, unused, paid to our account, for `amount`.
+    async verify({ image, type, amount }) {
+      const form = new FormData()
+      form.append('files', new Blob([image], { type }), `slip.${type.split('/')[1] || 'jpg'}`)
+      form.append('log', 'true') // SlipOK checks the receiving account and refuses a slip it has seen
+      form.append('amount', String(amount))
+      let res, body
+      try {
+        res = await fetchImpl(`https://api.slipok.com/api/line/apikey/${encodeURIComponent(branchId)}`, {
+          method: 'POST', headers: { 'x-authorization': apiKey }, body: form,
+        })
+        body = await res.json()
+      } catch {
+        throw new HttpError(503, 'slip_check_busy')
+      }
+      if (res.ok && body?.success && body.data?.transRef) return body.data
+      const code = Number(body?.code ?? body?.data?.code)
+      const known = SLIP_ERRORS[code]
+      if (known) throw new HttpError(known[0], known[1])
+      log.error?.(`slipok refused: http ${res.status} code ${code || 'none'}`) // quota, key or branch: ours to fix
+      throw new HttpError(503, 'payments_not_ready')
+    },
+  }
+}
+
+const slipReady = (s) => Boolean(s?.branchId && s?.apiKey && s?.promptpay)
+
+const paymentOut =(p, extra = {}) => ({ id: p.id, kind: p.kind, plan: p.plan, amount: p.amount, status: p.status, ...extra })
 
 // Marks a payment paid and applies it to the event, once, however many times it is called.
 async function settle(db, paymentId) {
@@ -38,11 +82,22 @@ async function settle(db, paymentId) {
   })
 }
 
-export function paymentsRouter({ db, config, omise }) {
+export function paymentsRouter({ db, config, omise, slipok, limiter = true }) {
   const r = Router()
 
   async function charge(req, e, kind, plan, amount, b) {
     if (config.paymentMode === 'omise' && !config.omise.secretKey) throw new HttpError(503, 'payments_not_ready')
+    if (config.paymentMode === 'slip') {
+      if (!slipReady(config.slip)) throw new HttpError(503, 'payments_not_ready')
+      if (b.method !== 'promptpay') throw new HttpError(400, 'method_not_available')
+      // One open slip payment per event: an older unpaid one is closed, not left hanging.
+      await db.query(`update payments set status = 'failed' where event_slug = $1 and status = 'pending' and provider = 'slip'`, [e.slug])
+      const [p] = await db.query(
+        `insert into payments (event_slug, kind, plan, amount, method, provider) values ($1, $2, $3, $4, 'promptpay', 'slip') returning *`,
+        [e.slug, kind, plan, amount],
+      )
+      return paymentOut(p, { payTo: { promptpay: config.slip.promptpay, accountName: config.slip.accountName } })
+    }
     const [p] = await db.query(
       `insert into payments (event_slug, kind, plan, amount, method, provider) values ($1, $2, $3, $4, $5, $6) returning *`,
       [e.slug, kind, plan, amount, b.method, config.paymentMode],
@@ -91,6 +146,37 @@ export function paymentsRouter({ db, config, omise }) {
     const to = PLANS.find((p) => p.id === b.plan)
     if (to.price <= from.price) throw new HttpError(400, 'not_an_upgrade')
     res.status(201).json(await charge(req, e, 'upgrade', to.id, to.price - from.price, b))
+  })
+
+  // The host uploads the transfer slip. SlipOK confirms it with the bank; we also keep
+  // each bank reference once, so one slip can never pay for two things.
+  const slipLimit = limiter
+    ? rateLimit({ windowMs: 60 * 60 * 1000, limit: 12, standardHeaders: 'draft-7', legacyHeaders: false,
+      keyGenerator: (req) => req.params.slug, handler: (req, res) => res.status(429).json({ error: 'too_many_requests' }) })
+    : (req, res, next) => next()
+  r.post('/events/:slug/payments/:id/slip', slipLimit, async (req, res) => {
+    if (config.paymentMode !== 'slip') throw new HttpError(404, 'not_found')
+    const e = await ownEvent(db, req)
+    const [p] = await db.query('select * from payments where id = $1 and event_slug = $2', [req.params.id, e.slug])
+    if (!p) throw new HttpError(404, 'not_found')
+    if (p.status === 'paid') return res.json(paymentOut(p))
+    if (p.status !== 'pending' || p.provider !== 'slip') throw new HttpError(409, 'payment_closed')
+    const b = parse(slipUpload, req.body)
+    const slip = await slipok.verify({
+      image: Buffer.from(b.slip.slice(b.slip.indexOf(',') + 1), 'base64'),
+      type: b.slip.slice(5, b.slip.indexOf(';')),
+      amount: p.amount,
+    })
+    if (!(Number(slip.amount) >= p.amount)) throw new HttpError(400, 'slip_wrong_amount')
+    try {
+      const [own] = await db.query(`update payments set provider_ref = $2 where id = $1 and status = 'pending' returning id`, [p.id, `slip:${slip.transRef}`])
+      if (!own) throw new HttpError(409, 'payment_closed')
+    } catch (err) {
+      if (err.code === '23505') throw new HttpError(409, 'slip_used') // provider_ref is unique
+      throw err
+    }
+    await settle(db, p.id)
+    res.json(paymentOut({ ...p, status: 'paid' }))
   })
 
   // The checkout page polls this while the host scans the PromptPay QR.

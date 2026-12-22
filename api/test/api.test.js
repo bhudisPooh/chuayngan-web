@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import request from 'supertest'
 import { setup, agent, signedIn, otherHost, wedding, paidEvent, addTransfers, PNG } from './helpers.js'
 import { checkConfig } from '../src/config.js'
+import { slipokClient } from '../src/payments.js'
+import { HttpError } from '../src/errors.js'
 
 describe('ระบบพื้นฐาน', () => {
   let app
@@ -424,6 +426,155 @@ describe('ชำระค่าบริการ (Omise)', () => {
     await request(app).post('/api/webhooks/omise').send({ key: 'charge.complete', data: { id: charge.id } })
     assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, true)
   })
+})
+
+describe('ชำระค่าบริการ (โอนพร้อมเพย์ + ตรวจสลิป)', () => {
+  let app, a, db, calls, next
+  const slipConfig = { paymentMode: 'slip', slip: { branchId: 'b1', apiKey: 'k', promptpay: '0812345678', accountName: 'ช่วยงาน' } }
+  // Stands in for SlipOK: returns what the test sets in `next`, or throws it.
+  const fakeSlipok = {
+    async verify(args) {
+      calls.push(args)
+      if (next instanceof Error) throw next
+      return next
+    },
+  }
+  const slip = PNG
+  const bankOk = (amount, transRef) => ({ success: true, transRef, amount })
+  const pay = (e, body = { method: 'promptpay' }) => a.post(`/api/events/${e.slug}/checkout`).send(body)
+
+  before(async () => {
+    ;({ app, db } = await setup(slipConfig, { slipok: fakeSlipok }))
+    a = await signedIn(app)
+  })
+
+  test('ยังไม่ได้ตั้ง SlipOK: จ่ายไม่ได้ ได้ 503', async () => {
+    const { app: noKey } = await setup({ paymentMode: 'slip', slip: { branchId: '', apiKey: '', promptpay: '' } }, { slipok: fakeSlipok })
+    const b = await signedIn(noKey)
+    const e = (await b.post('/api/events').send(wedding())).body
+    const r = await b.post(`/api/events/${e.slug}/checkout`).send({ method: 'promptpay' })
+    assert.equal(r.status, 503)
+    assert.equal(r.body.error, 'payments_not_ready')
+  })
+
+  test('ได้พร้อมเพย์ของเราและยอด แล้วสลิปถูกต้องเปิดงานทันที', async () => {
+    calls = []
+    const e = (await a.post('/api/events').send(wedding())).body
+    const p = (await pay(e)).body
+    assert.equal(p.status, 'pending')
+    assert.equal(p.amount, 299)
+    assert.deepEqual(p.payTo, { promptpay: '0812345678', accountName: 'ช่วยงาน' })
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, false)
+
+    next = bankOk(299, 'TX-001')
+    const r = await a.post(`/api/events/${e.slug}/payments/${p.id}/slip`).send({ slip })
+    assert.equal(r.status, 200)
+    assert.equal(r.body.status, 'paid')
+    assert.equal(calls[0].amount, 299)
+    assert.equal(calls[0].type, 'image/png')
+    assert.ok(Buffer.isBuffer(calls[0].image))
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, true)
+  })
+
+  test('สลิปเดิมใช้ซ้ำกับอีกงานไม่ได้ แม้ SlipOK จะไม่จับ', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const p = (await pay(e)).body
+    next = bankOk(299, 'TX-001')
+    const r = await a.post(`/api/events/${e.slug}/payments/${p.id}/slip`).send({ slip })
+    assert.equal(r.status, 409)
+    assert.equal(r.body.error, 'slip_used')
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, false)
+  })
+
+  test('ยอดในสลิปไม่ครบ หรือ SlipOK ปฏิเสธ: งานยังไม่เปิด', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const p = (await pay(e)).body
+    next = bankOk(29, 'TX-002')
+    let r = await a.post(`/api/events/${e.slug}/payments/${p.id}/slip`).send({ slip })
+    assert.equal(r.body.error, 'slip_wrong_amount')
+
+    next = new HttpError(400, 'slip_wrong_receiver')
+    r = await a.post(`/api/events/${e.slug}/payments/${p.id}/slip`).send({ slip })
+    assert.equal(r.status, 400)
+    assert.equal(r.body.error, 'slip_wrong_receiver')
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.paid, false)
+
+    // A real slip afterwards still works on the same payment.
+    next = bankOk(299, 'TX-003')
+    r = await a.post(`/api/events/${e.slug}/payments/${p.id}/slip`).send({ slip })
+    assert.equal(r.body.status, 'paid')
+  })
+
+  test('ไฟล์ที่ไม่ใช่รูปถูกปฏิเสธก่อนถึง SlipOK', async () => {
+    calls = []
+    const e = (await a.post('/api/events').send(wedding())).body
+    const p = (await pay(e)).body
+    const r = await a.post(`/api/events/${e.slug}/payments/${p.id}/slip`).send({ slip: 'data:text/html;base64,PGgxPg==' })
+    assert.equal(r.status, 400)
+    assert.equal(calls.length, 0)
+  })
+
+  test('บัตรใช้ไม่ได้ในโหมดนี้ และกดจ่ายซ้ำปิดรายการเก่า', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    assert.equal((await pay(e, { method: 'card', token: 'tokn_x' })).body.error, 'method_not_available')
+    const first = (await pay(e)).body
+    const second = (await pay(e)).body
+    const r = await a.post(`/api/events/${e.slug}/payments/${first.id}/slip`).send({ slip })
+    assert.equal(r.body.error, 'payment_closed')
+    next = bankOk(299, 'TX-004')
+    assert.equal((await a.post(`/api/events/${e.slug}/payments/${second.id}/slip`).send({ slip })).body.status, 'paid')
+  })
+
+  test('อัปเกรดจ่ายแค่ส่วนต่างด้วยสลิป', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    next = bankOk(299, 'TX-005')
+    await a.post(`/api/events/${e.slug}/payments/${(await pay(e)).body.id}/slip`).send({ slip })
+    const u = (await a.post(`/api/events/${e.slug}/upgrade`).send({ method: 'promptpay', plan: 'standard' })).body
+    assert.equal(u.amount, 291)
+    next = bankOk(291, 'TX-006')
+    assert.equal((await a.post(`/api/events/${e.slug}/payments/${u.id}/slip`).send({ slip })).body.status, 'paid')
+    assert.equal((await a.get(`/api/events/${e.slug}`)).body.plan, 'standard')
+  })
+
+  test('เจ้าภาพอื่นส่งสลิปให้งานที่ไม่ใช่ของตัวเองไม่ได้', async () => {
+    const e = (await a.post('/api/events').send(wedding())).body
+    const p = (await pay(e)).body
+    const other = await otherHost(db, app)
+    assert.equal((await other.post(`/api/events/${e.slug}/payments/${p.id}/slip`).send({ slip })).status, 404)
+  })
+})
+
+describe('SlipOK client', () => {
+  const reply = (status, body) => async (url, init) => {
+    reply.last = { url, init }
+    return { ok: status < 400, status, json: async () => body }
+  }
+  const args = { image: Buffer.from('x'), type: 'image/png', amount: 299 }
+
+  test('ส่งรูปพร้อมยอด เปิดตรวจบัญชีผู้รับ และใช้ key ใน header', async () => {
+    const fetchImpl = reply(200, { success: true, data: { success: true, transRef: 'T1', amount: 299 } })
+    const c = slipokClient({ branchId: 'B 1', apiKey: 'KEY', fetchImpl, log: silentLog })
+    assert.equal((await c.verify(args)).transRef, 'T1')
+    assert.equal(reply.last.url, 'https://api.slipok.com/api/line/apikey/B%201')
+    assert.equal(reply.last.init.headers['x-authorization'], 'KEY')
+    assert.equal(reply.last.init.body.get('amount'), '299')
+    assert.equal(reply.last.init.body.get('log'), 'true')
+  })
+
+  test('แปลรหัสผิดพลาดของ SlipOK', async () => {
+    for (const [code, error] of [[1012, 'slip_used'], [1013, 'slip_wrong_amount'], [1014, 'slip_wrong_receiver'], [1011, 'slip_invalid'], [1004, 'payments_not_ready']]) {
+      const c = slipokClient({ branchId: 'b', apiKey: 'k', fetchImpl: reply(400, { code, message: 'x' }), log: silentLog })
+      await assert.rejects(c.verify(args), (e) => e.code === error || e.error === error || e.message === error)
+    }
+  })
+})
+
+const silentLog = { error() {} }
+
+test('production รับโหมดสลิป แต่ไม่รับโหมดทดลอง', () => {
+  const base = { env: 'production', devLogin: false, databaseUrl: 'postgres://u:p@h/db', cookieSecure: true, line: { channelId: 'a', channelSecret: 'b' }, omise: {} }
+  assert.deepEqual(checkConfig({ ...base, paymentMode: 'slip' }), [])
+  assert.match(checkConfig({ ...base, paymentMode: 'demo' }).join(), /PAYMENT_MODE/)
 })
 
 describe('LINE Login', () => {

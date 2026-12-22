@@ -1,18 +1,98 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { QRCodeSVG } from 'qrcode.react'
 import Layout from '../components/Layout.jsx'
 import { pageState } from '../components/PageState.jsx'
 import { EVENT_TYPES, PLANS, planFor } from '../lib/eventTypes.js'
 import { baht, thaiDate } from '../lib/format.js'
 import { api, errorText } from '../lib/api.js'
 import { useLoad } from '../lib/useLoad.js'
+import { promptpayPayload, maskPromptpay } from '../lib/promptpay.js'
+import { shrinkPhoto } from '../lib/image.js'
 
 // Card details are typed in Omise's own form, never in our page.
 const METHODS = [
   { id: 'promptpay', name: 'พร้อมเพย์ QR', note: 'สแกนจ่ายจากแอปธนาคาร ยืนยันทันที' },
   { id: 'card', name: 'บัตรเครดิต / เดบิต', note: 'กรอกบัตรในหน้าต่างของผู้ให้บริการรับชำระเงิน เราไม่เห็นเลขบัตร' },
 ]
+// Slip mode: PromptPay straight to our account, the slip is checked with the bank.
+const SLIP_METHODS = [
+  { id: 'promptpay', name: 'พร้อมเพย์ QR', note: 'สแกนจ่ายจากแอปธนาคาร แล้วแนบสลิป ระบบตรวจกับธนาคารให้ทันที' },
+]
+
+// QR to our PromptPay with the amount set, then the host attaches the slip.
+function SlipPay({ slug, payment, amount, onPaid, onCancel }) {
+  const [slip, setSlip] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function pick(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setError('')
+    try {
+      setSlip({ url: await shrinkPhoto(file, 1600, 0.9), name: file.name })
+    } catch {
+      setError('ไฟล์นี้ไม่ใช่รูปภาพ')
+    }
+  }
+
+  async function send() {
+    setBusy(true)
+    setError('')
+    try {
+      const p = await api.paySlip(slug, payment.id, slip.url)
+      if (p.status === 'paid') return onPaid()
+    } catch (err) {
+      setError(errorText(err))
+    }
+    setBusy(false)
+  }
+
+  const to = payment.payTo
+  return (
+    <section className="card mt-6 p-6" aria-live="polite">
+      <ol className="mx-auto grid max-w-[340px] gap-7">
+        <li className="text-center">
+          <h2 className="font-display text-xl font-normal">1 · สแกนจ่าย</h2>
+          <div className="mx-auto mt-3 w-fit rounded-xl border border-line bg-white p-3">
+            <QRCodeSVG value={promptpayPayload(to.promptpay, amount)} size={196} level="M" fgColor="#3A332C" aria-label={`QR พร้อมเพย์ ${baht(amount)}`} role="img" />
+          </div>
+          <p className="mt-3 font-display text-3xl text-clay">{baht(amount)}</p>
+          <p className="mt-1 text-sm text-muted">{to.accountName || 'ช่วยงาน'} · พร้อมเพย์ {maskPromptpay(to.promptpay)}</p>
+        </li>
+        <li>
+          <h2 className="text-center font-display text-xl font-normal">2 · แนบสลิป</h2>
+          {slip ? (
+            <div className="mt-3 flex items-center gap-3 rounded-[14px] border-[1.5px] border-line p-3">
+              <img src={slip.url} alt="สลิปที่แนบ" className="h-24 w-[72px] flex-none rounded-lg border border-line object-cover" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[15px]">{slip.name}</div>
+                <label className="mt-1 inline-block cursor-pointer text-sm text-muted underline underline-offset-2">
+                  เปลี่ยนรูป<input type="file" accept="image/*" className="sr-only" onChange={pick} />
+                </label>
+              </div>
+            </div>
+          ) : (
+            <label className="mt-3 flex min-h-[132px] cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed border-line p-4 text-center hover:border-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay">
+              <span className="font-semibold">เลือกรูปสลิป</span>
+              <span className="mt-1 text-sm text-muted">ภาพหน้าจอจากแอปธนาคารก็ได้</span>
+              <input type="file" accept="image/*" className="sr-only" onChange={pick} />
+            </label>
+          )}
+          {error && <p role="alert" className="mt-3 rounded-xl bg-clay/10 px-3 py-2 text-sm text-clay-dark">{error}</p>}
+          <button type="button" className="btn-primary mt-4 min-h-[52px] w-full" disabled={!slip || busy} onClick={send}>
+            {busy ? 'กำลังตรวจกับธนาคาร…' : 'ตรวจสลิปและเปิดใช้งาน'}
+          </button>
+        </li>
+      </ol>
+      <p className="mt-5 text-center text-sm text-muted">เงินเข้าบัญชีช่วยงานโดยตรง ระบบเช็คยอดและบัญชีผู้รับกับธนาคาร ใช้สลิปซ้ำไม่ได้</p>
+      <button type="button" className="mx-auto mt-3 block text-sm text-muted underline underline-offset-2" onClick={onCancel}>ยกเลิก</button>
+    </section>
+  )
+}
 
 // Omise's hosted card form. Loaded only when someone pays by card.
 function omiseCardToken({ publicKey, amount, label }) {
@@ -49,7 +129,7 @@ export default function Checkout() {
 
   // While a payment waits (PromptPay QR, or back from 3-D Secure), ask the server until it settles.
   useEffect(() => {
-    if (!pending?.id) return
+    if (!pending?.id || pending.payTo) return // slip payments settle when the slip is sent
     let live = true
     const tick = async () => {
       try {
@@ -81,7 +161,9 @@ export default function Checkout() {
   const isUpgrade = Boolean(target)
   const plan = target || current
   const amount = isUpgrade ? plan.price - current.price : plan.price
-  const demo = options.payments !== 'omise'
+  const demo = options.payments === 'demo'
+  const slipMode = options.payments === 'slip'
+  const methods = slipMode ? SLIP_METHODS : METHODS
 
   const done = isUpgrade ? (!event.paid || amount <= 0) : event.paid
   if (done && !pending) {
@@ -113,7 +195,7 @@ export default function Checkout() {
       }
       if (p.status === 'failed') throw new Error('failed')
       if (p.authorizeUri) return window.location.assign(p.authorizeUri) // 3-D Secure, comes back with ?payment=
-      setPending(p) // PromptPay: show the QR and wait
+      setPending(p) // PromptPay: show the QR (and in slip mode, the slip upload)
     } catch (e) {
       if (e.message !== 'closed') toast.error(e.message === 'failed' ? 'ชำระเงินไม่สำเร็จ ลองใหม่อีกครั้ง' : errorText(e))
       setBusy(false)
@@ -131,7 +213,14 @@ export default function Checkout() {
               : 'จ่ายครั้งเดียวต่องาน หลังจ่ายแล้วแขกสแกนป้ายใส่ซองได้ทันที'}
           </p>
 
-          {pending?.qr ? (
+          {pending?.payTo ? (
+            <SlipPay slug={slug} payment={pending} amount={pending.amount ?? amount}
+              onPaid={() => {
+                toast.success(isUpgrade ? `อัปเกรดเป็นแพ็ก${plan.name}แล้ว เห็นรายชื่อครบทุกคน` : 'ชำระค่าบริการแล้ว เปิดรับซองได้เลย')
+                nav(`/host/events/${slug}`)
+              }}
+              onCancel={() => { setPending(null); setBusy(false) }} />
+          ) : pending?.qr ? (
             <section className="card mt-6 p-6 text-center" aria-live="polite">
               <h2 className="font-display text-xl font-normal">สแกนจ่ายด้วยพร้อมเพย์</h2>
               <img src={pending.qr} alt={`QR พร้อมเพย์ ${baht(amount)}`} className="mx-auto mt-4 h-[240px] w-[240px] rounded-xl border border-line bg-white p-2" />
@@ -148,7 +237,7 @@ export default function Checkout() {
             <fieldset className="card mt-6 space-y-2.5 p-6">
               <legend className="sr-only">วิธีชำระเงิน</legend>
               <h2 className="font-display text-xl font-normal">วิธีชำระเงิน</h2>
-              {METHODS.map((m) => {
+              {methods.map((m) => {
                 const on = method === m.id
                 return (
                   <label key={m.id} className={`flex cursor-pointer items-start gap-3 rounded-[14px] border-2 p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay ${on ? 'border-ink bg-surface' : 'border-line hover:border-muted'}`}>
@@ -190,9 +279,13 @@ export default function Checkout() {
             <span className="font-display text-[34px] leading-none">{baht(amount)}</span>
           </div>
           <p className="mt-1 text-right text-xs text-muted">ไม่หักจากยอดซอง ไม่มีค่ารายเดือน</p>
-          <button type="button" className="btn-primary mt-5 min-h-[56px] w-full text-lg" onClick={pay} disabled={busy || Boolean(pending)}>
-            {busy || pending ? 'กำลังชำระ…' : `จ่าย ${baht(amount)}`}
-          </button>
+          {pending?.payTo ? (
+            <p className="mt-5 rounded-xl bg-cream px-4 py-3 text-center text-sm">สแกนจ่ายแล้วแนบสลิป งานเปิดทันทีที่ธนาคารยืนยัน</p>
+          ) : (
+            <button type="button" className="btn-primary mt-5 min-h-[56px] w-full text-lg" onClick={pay} disabled={busy || Boolean(pending)}>
+              {busy || pending ? 'กำลังชำระ…' : `จ่าย ${baht(amount)}`}
+            </button>
+          )}
           {demo && <p className="mt-2 text-center text-xs text-muted">โหมดทดลอง ยังไม่เก็บเงินจริง</p>}
           <Link to={`/host/events/${slug}`} className="mt-3 block text-center text-sm text-muted underline underline-offset-2">ไว้จ่ายทีหลัง</Link>
         </aside>

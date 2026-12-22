@@ -40,9 +40,9 @@ function demoData({ plan = 'standard', transfers = null, type = 'wedding', photo
 
 // Each test gets its own fake API holding `data`. signedIn: host pages need a
 // signed-in host; pass false to test the login page.
-async function open(page, path, data = demoData(), { signedIn = true } = {}) {
+async function open(page, path, data = demoData(), { signedIn = true, payments } = {}) {
   await page.clock.setFixedTime(NOW)
-  await fakeApi(page, data, { signedIn })
+  await fakeApi(page, data, { signedIn, payments })
   await page.goto(path)
   // Web fonts change line heights; wait until every font has actually arrived.
   await page.waitForLoadState('networkidle')
@@ -110,6 +110,23 @@ test.describe('ชำระค่าบริการ', () => {
     await expect(page.getByText('ยังไม่ได้ชำระค่าบริการ')).toHaveCount(0)
     await page.goto('/e/demo-wedding')
     await expect(page.getByLabel('ชื่อของคุณ')).toBeVisible()
+  })
+})
+
+test.describe('ชำระด้วยสลิป', () => {
+  test('สแกนจ่าย แนบสลิป แล้วเปิดงาน', async ({ page }) => {
+    await open(page, '/host/events/demo-wedding/checkout', demoData({ paid: false }), { payments: 'slip' })
+    await expect(page.getByText('บัตรเครดิต')).toHaveCount(0)
+    await page.getByRole('button', { name: 'จ่าย ฿590' }).click()
+    await expect(page.getByRole('img', { name: 'QR พร้อมเพย์ ฿590' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'ตรวจสลิปและเปิดใช้งาน' })).toBeDisabled()
+    await shot(page, 'checkout-slip')
+    // A 2x2 PNG stands in for the slip photo.
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64')
+    await page.locator('input[type=file]').setInputFiles({ name: 'slip.png', mimeType: 'image/png', buffer: png })
+    await page.getByRole('button', { name: 'ตรวจสลิปและเปิดใช้งาน' }).click()
+    await expect(page).toHaveURL(/\/host\/events\/demo-wedding$/)
+    await expect(page.getByText('ยังไม่ได้ชำระค่าบริการ')).toHaveCount(0)
   })
 })
 

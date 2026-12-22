@@ -70,3 +70,6 @@ const payment = z.object({
 // Before the first payment the host may still switch plans at checkout.
 export const checkout = payment.and(z.object({ plan: z.enum(PAID_PLANS.map((p) => p.id)).optional() }))
 export const upgrade = payment.and(z.object({ plan: z.enum(PAID_PLANS.map((p) => p.id)) }))
+
+// The PromptPay transfer slip a host uploads to pay a service fee.
+export const slipUpload = z.object({ slip: imageDataUrl(1500) })

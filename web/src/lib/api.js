@@ -64,6 +64,7 @@ export const api = {
   checkout: (slug, body) => post(`/api/events/${enc(slug)}/checkout`, body),
   upgrade: (slug, body) => post(`/api/events/${enc(slug)}/upgrade`, body),
   payment: (slug, id) => get(`/api/events/${enc(slug)}/payments/${enc(id)}`),
+  paySlip: (slug, id, slip) => post(`/api/events/${enc(slug)}/payments/${enc(id)}/slip`, { slip }),
 
   publicEvent: (slug) => get(`/api/public/events/${enc(slug)}`),
   sendGift: (slug, gift) => call('POST', `/api/public/events/${enc(slug)}/gifts`, gift, { 'x-device': deviceId() }),
@@ -83,6 +84,13 @@ export function errorText(e) {
     upgrade_required: 'ต้องอัปเกรดแพ็กก่อน',
     payments_not_ready: 'ยังไม่เปิดรับชำระเงิน ลองใหม่ภายหลัง',
     payment_provider_error: 'ระบบรับชำระเงินขัดข้อง ลองใหม่อีกครั้ง',
+    slip_used: 'สลิปนี้ใช้ไปแล้ว แนบสลิปของรายการนี้',
+    slip_wrong_amount: 'ยอดในสลิปไม่ตรงกับยอดที่ต้องจ่าย',
+    slip_wrong_receiver: 'สลิปนี้ไม่ได้โอนเข้าบัญชีช่วยงาน',
+    slip_invalid: 'อ่านสลิปไม่ได้ หรือธนาคารไม่พบรายการนี้ ลองแนบรูปสลิปที่ชัดขึ้น',
+    slip_check_busy: 'ธนาคารยังไม่ยืนยัน รอ 1–2 นาทีแล้วแนบใหม่',
+    payment_closed: 'รายการนี้ปิดไปแล้ว กดจ่ายใหม่อีกครั้ง',
+    method_not_available: 'ตอนนี้รับเฉพาะพร้อมเพย์',
     not_found: 'ไม่พบข้อมูล',
   }[e.code] || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง'
 }

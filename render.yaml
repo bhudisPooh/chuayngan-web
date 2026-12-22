@@ -20,8 +20,9 @@ services:
         value: web/dist
       - key: DEV_LOGIN
         value: "false"
+      # slip: PromptPay + SlipOK (now). omise: card and PromptPay through Omise (later)
       - key: PAYMENT_MODE
-        value: omise
+        value: slip
       - key: COOKIE_SECURE
         value: "true"
       # https://<service>.onrender.com, or your own domain later
@@ -36,6 +37,17 @@ services:
         sync: false
       # <APP_ORIGIN>/auth/line/callback
       - key: LINE_CALLBACK_URL
+        sync: false
+      # SlipOK: Branch ID and API key from the SlipOK dashboard; the branch must have
+      # our receiving bank account bound to it, or every slip fails the receiver check
+      - key: SLIPOK_BRANCH_ID
+        sync: false
+      - key: SLIPOK_API_KEY
+        sync: false
+      # Where service fees are paid: our PromptPay (phone / national ID) and its account name
+      - key: BILLING_PROMPTPAY
+        sync: false
+      - key: BILLING_ACCOUNT_NAME
         sync: false
       # Omise test keys first (skey_test_… / pkey_test_…), live keys after KYC
       - key: OMISE_SECRET_KEY

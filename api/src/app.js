@@ -5,13 +5,14 @@ import cookieParser from 'cookie-parser'
 import { authRouter, requireHost } from './auth.js'
 import { eventsRouter } from './events.js'
 import { publicRouter } from './public.js'
-import { paymentsRouter, webhookRouter, omiseClient } from './payments.js'
+import { paymentsRouter, webhookRouter, omiseClient, slipokClient } from './payments.js'
 import { errorHandler, HttpError } from './errors.js'
 
 // Builds the app around a db and config, so tests can pass their own.
-export function createApp({ db, config, fetchImpl = fetch, omise, rateLimit = true, log = console }) {
+export function createApp({ db, config, fetchImpl = fetch, omise, slipok, rateLimit = true, log = console }) {
   const app = express()
   omise ??= omiseClient({ secretKey: config.omise.secretKey, fetchImpl })
+  slipok ??= slipokClient({ ...config.slip, fetchImpl, log })
 
   app.disable('x-powered-by')
   app.set('trust proxy', 1)
@@ -58,7 +59,7 @@ export function createApp({ db, config, fetchImpl = fetch, omise, rateLimit = tr
   const host = requireHost(db)
   app.get('/api/me', host, (req, res) => res.json(req.user))
   app.use('/api', host, eventsRouter({ db }))
-  app.use('/api', host, paymentsRouter({ db, config, omise }))
+  app.use('/api', host, paymentsRouter({ db, config, omise, slipok, limiter: rateLimit }))
 
   // In production the API also serves the built web app (web/dist), so the site is
   // one origin: no CORS, and the session cookie just works.
