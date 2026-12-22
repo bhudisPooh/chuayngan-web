@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout.jsx'
-import { SLIP_KEEP_DAYS } from '../lib/eventTypes.js'
+import { BOOK_KEEP_YEARS, SLIP_KEEP_DAYS } from '../lib/eventTypes.js'
 
 // DRAFT: written by the team, not a lawyer. Have both pages reviewed before launch,
 // and fill in CONTACT and the retention / refund numbers that are marked below.
@@ -69,7 +69,7 @@ export function Privacy() {
       {/* TODO: confirm these periods before launch */}
       <ul>
         <li>รูปสลิปของแขกเก็บไว้ {SLIP_KEEP_DAYS} วันนับจากวันงาน หรือวันที่ส่งซองถ้าส่งหลังวันงาน แล้วลบอัตโนมัติ</li>
-        <li>สมุดซอง (ชื่อ คำอวยพร และยอด) เก็บไว้ 1 ปีนับจากวันงาน แล้วลบอัตโนมัติ</li>
+        <li>สมุดซอง (ชื่อ คำอวยพร และยอด) เก็บไว้ {BOOK_KEEP_YEARS} ปีนับจากวันงาน หรือวันที่ส่งซองถ้าส่งหลังวันงาน แล้วลบอัตโนมัติ</li>
         <li>เจ้าภาพลบซอง รูป หรือทั้งงานเองได้ทุกเมื่อก่อนหน้านั้น</li>
         <li>สำเนาสำรองของระบบเข้ารหัสไว้ และลบภายใน 30 วัน ข้อมูลที่ลบแล้วจึงหมดไปจากสำเนาในเวลานั้น</li>
         <li>ข้อมูลการชำระค่าบริการเก็บตามที่กฎหมายภาษีกำหนด</li>

@@ -6,7 +6,7 @@ import Layout from '../components/Layout.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import UpgradeDialog from '../components/UpgradeDialog.jsx'
 import { pageState } from '../components/PageState.jsx'
-import { EVENT_TYPES, PLANS, planFor, SLIP_KEEP_DAYS } from '../lib/eventTypes.js'
+import { EVENT_TYPES, PLANS, planFor, SLIP_KEEP_DAYS, BOOK_KEEP_YEARS } from '../lib/eventTypes.js'
 import { baht, thaiDate, thaiTime } from '../lib/format.js'
 import { api, errorText } from '../lib/api.js'
 import { useLoad } from '../lib/useLoad.js'
@@ -394,7 +394,7 @@ export default function HostDashboard() {
             <div className="border-t border-line px-6 py-3 text-[13px] text-muted">
               แสดง {visible.length.toLocaleString('th-TH')} จาก {shown.length.toLocaleString('th-TH')} ซอง{shown.length !== gifts.length ? ` (ทั้งหมด ${gifts.length.toLocaleString('th-TH')})` : ''}
               {left > 0 && ' · ค้นหาชื่อได้จากทุกซอง'}
-              <span className="block">รูปสลิปเก็บไว้ {SLIP_KEEP_DAYS} วันหลังวันงาน แล้วลบอัตโนมัติ ชื่อและยอดยังอยู่</span>
+              <span className="block">รูปสลิปเก็บไว้ {SLIP_KEEP_DAYS} วันหลังวันงาน แล้วลบอัตโนมัติ ส่วนชื่อและยอดเก็บไว้ {BOOK_KEEP_YEARS} ปี ส่งออก Excel เก็บไว้ก่อนได้</span>
             </div>
           </section>
 
