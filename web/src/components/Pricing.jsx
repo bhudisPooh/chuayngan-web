@@ -56,12 +56,10 @@ export default function Pricing() {
             const fits = p.quota >= guests
             return (
               <div key={p.id} className={`relative flex flex-col rounded-[20px] bg-surface p-7 transition ${on ? 'order-first border-2 border-clay shadow-[0_16px_36px_rgba(200,104,79,.16)] md:order-none md:-translate-y-2' : 'border-[1.5px] border-line'}`}>
-                {on ? (
+                {on && (
                   <span className="absolute -top-3.5 left-7 rounded-full bg-clay px-3 py-0.5 text-sm font-semibold text-surface">
                     เหมาะกับงานแขก {guests === 1000 ? '1,000+' : guests.toLocaleString('en-US')} คน
                   </span>
-                ) : p.popular && (
-                  <span className="absolute -top-3.5 left-7 rounded-full border-[1.5px] border-clay bg-surface px-3 py-0.5 text-sm font-semibold text-clay-dark">ยอดนิยม</span>
                 )}
                 <h3 className="text-lg font-bold">{p.name}</h3>
                 <p className="mt-2 font-display text-[40px] leading-tight">{baht(p.price)}</p>

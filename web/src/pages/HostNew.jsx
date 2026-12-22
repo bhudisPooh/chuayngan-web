@@ -215,7 +215,7 @@ export default function HostNew() {
                       className={`relative flex cursor-pointer flex-col rounded-[16px] border-2 px-3.5 pb-3.5 pt-4 transition-[border-color,background-color,box-shadow] ${on ? 'border-clay bg-surface shadow-[0_8px_20px_rgba(200,104,79,.14)]' : 'border-line bg-cream hover:border-[#D6CBBB]'}`}>
                       <input type="radio" name="plan" value={p.id} checked={on} onChange={set('plan')} className="sr-only" />
                       {p.id === 'standard' && (
-                        <span className="absolute -top-2.5 left-3 rounded-full bg-clay px-2 py-0.5 text-[11px] font-bold text-surface">ยอดนิยม</span>
+                        <span className="absolute -top-2.5 left-3 rounded-full bg-clay px-2 py-0.5 text-[11px] font-bold text-surface">แนะนำ</span>
                       )}
                       <span className="flex items-center justify-between gap-2">
                         <span className={`text-[15px] ${on ? 'font-bold' : 'font-semibold'}`}>{p.name}</span>
@@ -229,6 +229,7 @@ export default function HostNew() {
                   )
                 })}
               </div>
+              {form.type === 'funeral' && <p className="hint mt-3">งานศพใส่รูปบนป้ายได้ 1 รูป เท่ากันทุกแพ็กที่มีค่าบริการ</p>}
             </Step>
 
             {/* Phones and tablets: the button sits under the form. */}
