@@ -79,6 +79,13 @@ export function eventsRouter({ db }) {
     const e = await ownEvent(db, req)
     const b = parse(eventPatch, req.body)
     if (b.photos && b.photos.length > photoLimit(eventOut(e))) throw new HttpError(400, 'too_many_photos', { limit: photoLimit(eventOut(e)) })
+    // Once a guest has transferred, the receiving account is fixed: someone who took over
+    // a host's session must not be able to send the rest of the guests' money elsewhere.
+    const moves = (b.promptpay !== undefined && b.promptpay !== e.promptpay) || (b.accountName !== undefined && b.accountName !== e.account_name)
+    if (moves) {
+      const [t] = await db.query(`select count(*)::int as n from gifts where event_slug = $1 and method = 'transfer'`, [e.slug])
+      if (t.n > 0) throw new HttpError(409, 'promptpay_locked')
+    }
     const keys = Object.keys(b)
     if (!keys.length) return res.json(eventOut(e))
     const sets = keys.map((k, i) => `${COLS[k]} = $${i + 2}`)

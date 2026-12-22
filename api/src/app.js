@@ -59,7 +59,7 @@ export function createApp({ db, config, fetchImpl = fetch, omise, slipok, rateLi
   const host = requireHost(db)
   app.get('/api/me', host, (req, res) => res.json(req.user))
   app.use('/api', host, eventsRouter({ db }))
-  app.use('/api', host, paymentsRouter({ db, config, omise, slipok, limiter: rateLimit }))
+  app.use('/api', host, paymentsRouter({ db, config, omise, slipok, limiter: rateLimit, log }))
 
   // In production the API also serves the built web app (web/dist), so the site is
   // one origin: no CORS, and the session cookie just works.

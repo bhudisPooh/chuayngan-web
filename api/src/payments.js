@@ -69,6 +69,24 @@ export function slipokClient({ branchId, apiKey, fetchImpl = fetch, log = consol
 
 const slipReady = (s) => Boolean(s?.branchId && s?.apiKey && s?.promptpay)
 
+// Our own check that a slip paid us, on top of SlipOK's (which only works when the
+// branch has our bank account bound). Banks print the PromptPay masked, e.g.
+// "xxx-xxx-5678": every digit they do show must match ours, counted from the right.
+// A slip that shows no digits must at least carry our account holder's first name.
+export function receiverMatches(receiver, { promptpay, accountName }) {
+  let shown = String(receiver?.proxy?.value ?? '').replace(/[^0-9xX*]/g, '')
+  if (/^66\d{9}$/.test(shown)) shown = `0${shown.slice(2)}` // +66 812345678
+  if ((shown.match(/\d/g) || []).length >= 3) {
+    if (shown.length > promptpay.length) return false
+    const ours = promptpay.slice(-shown.length)
+    return [...shown].every((c, i) => !/\d/.test(c) || c === ours[i])
+  }
+  const first = String(accountName || '').replace(/^(นาย|นางสาว|นาง|น\.ส\.|mr\.?|mrs\.?|ms\.?|miss)\s*/i, '').trim().split(/\s+/)[0]?.toLowerCase()
+  if (!first) return false
+  const names = [receiver?.displayName, receiver?.name, receiver?.nameTh, receiver?.nameEn].filter(Boolean).map((n) => String(n).toLowerCase())
+  return names.some((n) => n.includes(first))
+}
+
 const paymentOut =(p, extra = {}) => ({ id: p.id, kind: p.kind, plan: p.plan, amount: p.amount, status: p.status, ...extra })
 
 // Marks a payment paid and applies it to the event, once, however many times it is called.
@@ -82,7 +100,7 @@ async function settle(db, paymentId) {
   })
 }
 
-export function paymentsRouter({ db, config, omise, slipok, limiter = true }) {
+export function paymentsRouter({ db, config, omise, slipok, limiter = true, log = console }) {
   const r = Router()
 
   async function charge(req, e, kind, plan, amount, b) {
@@ -168,6 +186,11 @@ export function paymentsRouter({ db, config, omise, slipok, limiter = true }) {
       amount: p.amount,
     })
     if (!(Number(slip.amount) >= p.amount)) throw new HttpError(400, 'slip_wrong_amount')
+    if (!receiverMatches(slip.receiver, config.slip)) {
+      // Field names only, never values: enough to see what the bank sent.
+      log.error?.(`slip receiver mismatch: receiver fields ${Object.keys(slip.receiver || {}).join(',') || 'none'}`)
+      throw new HttpError(400, 'slip_wrong_receiver')
+    }
     try {
       const [own] = await db.query(`update payments set provider_ref = $2 where id = $1 and status = 'pending' returning id`, [p.id, `slip:${slip.transRef}`])
       if (!own) throw new HttpError(409, 'payment_closed')
