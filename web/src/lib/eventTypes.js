@@ -97,4 +97,4 @@ export const themeFor = (event) =>
   SIGN_THEMES.find((t) => t.id === (EVENT_TYPES[event?.type] || EVENT_TYPES.other).theme)
 
 // Prices, quotas and photo limits live in /shared so the API enforces the same numbers.
-export { PLANS, PAID_PLANS, isFree, NEAR_QUOTA, planFor, photoLimit, quotaStatus } from '@shared/rules.js'
+export { PLANS, PAID_PLANS, isFree, NEAR_QUOTA, planFor, photoLimit, quotaStatus, SLIP_KEEP_DAYS } from '@shared/rules.js'

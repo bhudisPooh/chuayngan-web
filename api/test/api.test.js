@@ -5,6 +5,7 @@ import { setup, agent, signedIn, otherHost, wedding, paidEvent, addTransfers, PN
 import { checkConfig } from '../src/config.js'
 import { slipokClient, receiverMatches } from '../src/payments.js'
 import { HttpError } from '../src/errors.js'
+import { purgeOldSlips } from '../src/retention.js'
 
 describe('ระบบพื้นฐาน', () => {
   let app
@@ -731,5 +732,31 @@ describe('ตั้งค่า production', () => {
     assert.deepEqual(problems, [])
     // No Omise key yet: still starts, checkout says payments_not_ready.
     assert.deepEqual(checkConfig({ env: 'production', devLogin: false, paymentMode: 'omise', databaseUrl: 'postgres://u:p@h/db', cookieSecure: true, line: { channelId: 'a', channelSecret: 'b' }, omise: {} }), [])
+  })
+})
+
+describe('ลบสลิปแขกตามกำหนด', () => {
+  test('ลบเฉพาะรูปที่เกิน 90 วันจากวันงานและวันที่ส่งซอง ชื่อและยอดยังอยู่', async () => {
+    const { app, db } = await setup()
+    const a = await signedIn(app)
+    // [days since the event, days since the envelope, slip still there afterwards]
+    const cases = [[92, 92, false], [91, 91, false], [90, 90, true], [200, 1, true], [1, 200, true], [-30, 200, true]]
+    const made = []
+    for (const [event, gift, kept] of cases) {
+      const e = await paidEvent(a)
+      const id = (await request(app).post(`/api/public/events/${e.slug}/gifts`).set('x-requested-with', 'chuayngan').send({ name: 'น้องบี', amount: 100, slip: PNG })).body.id
+      await db.query(`update events set date = (now() at time zone 'Asia/Bangkok')::date - $2::int where slug = $1`, [e.slug, event])
+      await db.query(`update gifts set created_at = now() - make_interval(days => $2::int) where id = $1`, [id, gift])
+      made.push({ e, id, kept })
+    }
+    assert.equal(await purgeOldSlips(db), 2)
+    for (const { e, id, kept } of made) {
+      const book = (await a.get(`/api/events/${e.slug}/gifts`)).body
+      assert.equal(book.gifts[0].name, 'น้องบี')
+      assert.equal(book.total, 100)
+      assert.equal(book.gifts[0].hasSlip, kept)
+      assert.equal((await a.get(`/api/events/${e.slug}/gifts/${id}/slip`)).status, kept ? 200 : 404)
+    }
+    assert.equal(await purgeOldSlips(db), 0)
   })
 })

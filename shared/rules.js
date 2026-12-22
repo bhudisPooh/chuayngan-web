@@ -64,3 +64,6 @@ export function quotaStatus(event, gifts) {
 
 // PromptPay id: a 10-digit phone number or a 13-digit national / tax id.
 export const isPromptpay = (s) => /^(\d{10}|\d{13})$/.test(String(s || ''))
+
+// Guests' slip images are erased this many days after the event.
+export const SLIP_KEEP_DAYS = 90

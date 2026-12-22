@@ -190,7 +190,7 @@ export default function GuestPage() {
           <section className="cn-pane flex flex-col gap-4 px-6 pb-2 pt-5">
             <div>
               <div className="font-semibold">แนบสลิปให้เจ้าภาพ</div>
-              <div className="hint">ระบบตรวจสลิปให้อัตโนมัติ ไม่ต้องส่งในไลน์ซ้ำ</div>
+              <div className="hint">เจ้าภาพเปิดดูได้จากสมุดซอง ไม่ต้องส่งในไลน์ซ้ำ</div>
             </div>
             {!slip ? (
               <label className="flex h-[280px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[20px] border-[2.5px] border-dashed border-[#D9BFA0] bg-surface">
@@ -203,7 +203,6 @@ export default function GuestPage() {
               <div className="cn-pop flex items-center gap-3.5 rounded-[18px] border-2 border-sage bg-surface p-3.5">
                 <img src={slip.url} alt="สลิปที่แนบ" className="h-24 w-[72px] flex-none rounded-lg border border-line object-cover" />
                 <div className="min-w-0 flex-1">
-                  {/* TODO: show the real verification result from the slip-check service. */}
                   <div className="flex items-center gap-1.5 font-bold text-sage-dark"><Check />แนบสลิปแล้ว</div>
                   <div className="mt-1 truncate text-[15px]">ยอด {baht(amt)} · {slip.name}</div>
                   <label className="mt-1.5 inline-block cursor-pointer text-sm text-clay-deep underline underline-offset-4">
