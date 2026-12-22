@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout.jsx'
+import { SLIP_KEEP_DAYS } from '../lib/eventTypes.js'
 
 // DRAFT: written by the team, not a lawyer. Have both pages reviewed before launch,
 // and fill in CONTACT and the retention / refund numbers that are marked below.
 export const CONTACT = null // TODO: support email or LINE OA before launch
-const UPDATED = '20 ธันวาคม 2569'
+const UPDATED = '22 ธันวาคม 2569'
 
 function Page({ title, children }) {
   return (
@@ -52,7 +53,7 @@ export function Privacy() {
       <h2>เราใช้ข้อมูลทำอะไร</h2>
       <ul>
         <li>แสดงสมุดซองให้เจ้าภาพ: ใครให้เท่าไร ยอดรวมเท่าไร</li>
-        <li>ตรวจยอดกับสลิป และป้องกันการแจ้งยอดผิด</li>
+        <li>ให้เจ้าภาพเทียบยอดที่แขกแจ้งกับรูปสลิป</li>
         <li>ติดต่อเจ้าภาพเรื่องบริการและค่าบริการ</li>
       </ul>
       <p>เราไม่ขายข้อมูล และไม่ใช้ข้อมูลแขกเพื่อโฆษณา</p>
@@ -67,8 +68,10 @@ export function Privacy() {
       <h2>เก็บนานแค่ไหน</h2>
       {/* TODO: confirm these periods before launch */}
       <ul>
-        <li>สมุดซองและสลิปเก็บไว้ 1 ปีนับจากวันงาน แล้วลบอัตโนมัติ</li>
+        <li>รูปสลิปของแขกเก็บไว้ {SLIP_KEEP_DAYS} วันนับจากวันงาน หรือวันที่ส่งซองถ้าส่งหลังวันงาน แล้วลบอัตโนมัติ</li>
+        <li>สมุดซอง (ชื่อ คำอวยพร และยอด) เก็บไว้ 1 ปีนับจากวันงาน แล้วลบอัตโนมัติ</li>
         <li>เจ้าภาพลบซอง รูป หรือทั้งงานเองได้ทุกเมื่อก่อนหน้านั้น</li>
+        <li>สำเนาสำรองของระบบเข้ารหัสไว้ และลบภายใน 30 วัน ข้อมูลที่ลบแล้วจึงหมดไปจากสำเนาในเวลานั้น</li>
         <li>ข้อมูลการชำระค่าบริการเก็บตามที่กฎหมายภาษีกำหนด</li>
       </ul>
 

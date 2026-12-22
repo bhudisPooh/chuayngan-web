@@ -3,6 +3,7 @@ import { config, checkConfig } from './config.js'
 import { createDb } from './db/index.js'
 import { migrate } from './db/migrate.js'
 import { createApp } from './app.js'
+import { startSlipPurge } from './retention.js'
 
 const problems = checkConfig(config)
 if (problems.length) {
@@ -15,6 +16,7 @@ const db = await createDb(config.databaseUrl)
 const applied = await migrate(db)
 if (applied.length) console.log(`[api] migrations applied: ${applied.join(', ')}`)
 
+startSlipPurge(db)
 createApp({ db, config }).listen(config.port, () => {
   console.log(`[api] ${config.env} on :${config.port} · db ${db.kind} · payments ${config.paymentMode} · dev login ${config.devLogin ? 'on' : 'off'}`)
 })

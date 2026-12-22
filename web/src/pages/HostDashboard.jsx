@@ -6,7 +6,7 @@ import Layout from '../components/Layout.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import UpgradeDialog from '../components/UpgradeDialog.jsx'
 import { pageState } from '../components/PageState.jsx'
-import { EVENT_TYPES, PLANS, planFor } from '../lib/eventTypes.js'
+import { EVENT_TYPES, PLANS, planFor, SLIP_KEEP_DAYS } from '../lib/eventTypes.js'
 import { baht, thaiDate, thaiTime } from '../lib/format.js'
 import { api, errorText } from '../lib/api.js'
 import { useLoad } from '../lib/useLoad.js'
@@ -236,7 +236,7 @@ export default function HostDashboard() {
             </svg>
             <div className="text-[15px] opacity-90">ยอดรวมในสมุดซอง</div>
             <div className="font-display text-[clamp(40px,5vw,56px)] leading-tight">{baht(total)}</div>
-            <div className="mt-1.5 text-[15px] opacity-90">เข้าพร้อมเพย์ของคุณโดยตรง ไม่หักค่าธรรมเนียม</div>
+            <div className="mt-1.5 text-[15px] opacity-90">ยอดโอนเป็นยอดที่แขกกรอกเอง เทียบกับเงินเข้าบัญชีอีกครั้ง</div>
           </div>
           <div className="card min-w-0 flex-[1_1_220px] p-6">
             <div className="text-[15px] text-muted">จำนวนซอง</div>
@@ -394,6 +394,7 @@ export default function HostDashboard() {
             <div className="border-t border-line px-6 py-3 text-[13px] text-muted">
               แสดง {visible.length.toLocaleString('th-TH')} จาก {shown.length.toLocaleString('th-TH')} ซอง{shown.length !== gifts.length ? ` (ทั้งหมด ${gifts.length.toLocaleString('th-TH')})` : ''}
               {left > 0 && ' · ค้นหาชื่อได้จากทุกซอง'}
+              <span className="block">รูปสลิปเก็บไว้ {SLIP_KEEP_DAYS} วันหลังวันงาน แล้วลบอัตโนมัติ ชื่อและยอดยังอยู่</span>
             </div>
           </section>
 
