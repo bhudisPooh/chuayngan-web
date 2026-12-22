@@ -67,3 +67,5 @@ export const isPromptpay = (s) => /^(\d{10}|\d{13})$/.test(String(s || ''))
 
 // Guests' slip images are erased this many days after the event.
 export const SLIP_KEEP_DAYS = 90
+// The guest book itself (names, wishes, amounts) is erased this many years after the event.
+export const BOOK_KEEP_YEARS = 1

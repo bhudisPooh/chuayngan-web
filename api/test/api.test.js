@@ -5,7 +5,7 @@ import { setup, agent, signedIn, otherHost, wedding, paidEvent, addTransfers, PN
 import { checkConfig } from '../src/config.js'
 import { slipokClient, receiverMatches } from '../src/payments.js'
 import { HttpError } from '../src/errors.js'
-import { purgeOldSlips } from '../src/retention.js'
+import { purgeOldGifts, purgeOldSlips, startRetention } from '../src/retention.js'
 
 describe('ระบบพื้นฐาน', () => {
   let app
@@ -758,5 +758,48 @@ describe('ลบสลิปแขกตามกำหนด', () => {
       assert.equal((await a.get(`/api/events/${e.slug}/gifts/${id}/slip`)).status, kept ? 200 : 404)
     }
     assert.equal(await purgeOldSlips(db), 0)
+  })
+})
+
+describe('ลบสมุดซองตามกำหนด', () => {
+  test('ลบซองที่เกิน 1 ปีจากวันงานและวันที่ส่งซอง ทั้งโอนและซองกระดาษ งานและประวัติจ่ายเงินยังอยู่', async () => {
+    const { app, db } = await setup()
+    const a = await signedIn(app)
+    // [event date, envelope date, still there afterwards], as SQL offsets from today in Thailand
+    const cases = [
+      ['1 year 1 day', '1 year 1 day', false], ['1 year', '1 year', true], ['3 years', '1 day', true],
+      ['1 day', '3 years', true], ['3 years', '2 years', false],
+    ]
+    const made = []
+    for (const [event, gift, kept] of cases) {
+      const e = await paidEvent(a)
+      await addTransfers(db, e.slug, 1)
+      await a.post(`/api/events/${e.slug}/gifts`).send({ name: 'ลุงชัย', amount: 500 })
+      await db.query(`update events set date = ((now() at time zone 'Asia/Bangkok')::date - $2::interval)::date where slug = $1`, [e.slug, event])
+      await db.query(`update gifts set created_at = ((now() at time zone 'Asia/Bangkok')::date - $2::interval + interval '12 hours') at time zone 'Asia/Bangkok' where event_slug = $1`, [e.slug, gift])
+      made.push({ e, kept })
+    }
+    assert.equal(await purgeOldGifts(db), 4)
+    for (const { e, kept } of made) {
+      const book = await a.get(`/api/events/${e.slug}/gifts`)
+      assert.equal(book.status, 200)
+      assert.equal(book.body.gifts.length, kept ? 2 : 0)
+      assert.equal(book.body.total, kept ? 600 : 0)
+      const [p] = await db.query('select count(*)::int as n from payments where event_slug = $1', [e.slug])
+      assert.equal(p.n, 1)
+    }
+    assert.equal(await purgeOldGifts(db), 0)
+  })
+
+  test('ลบสมุดซองพลาด ยังลบสลิปต่อ และไม่ทำให้ server ล้ม', async () => {
+    const ran = []
+    const errors = []
+    const done = new Promise((resolve) => {
+      const db = { query: async (sql) => { ran.push(sql.split(' ')[0]); if (ran.length === 1) throw new Error('boom'); resolve(); return [] } }
+      startRetention(db, { log: { log() {}, error: (...m) => errors.push(m) } })
+    })
+    await done
+    assert.deepEqual(ran, ['delete', 'update'])
+    assert.equal(errors.length, 1)
   })
 })
