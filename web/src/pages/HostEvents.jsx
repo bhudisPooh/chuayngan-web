@@ -5,6 +5,7 @@ import Layout from '../components/Layout.jsx'
 import { pageState } from '../components/PageState.jsx'
 import { EVENT_TYPES, themeFor } from '../lib/eventTypes.js'
 import { baht, thaiDate } from '../lib/format.js'
+import { CONTACT } from './Legal.jsx'
 import { api, errorText } from '../lib/api.js'
 import { useLoad } from '../lib/useLoad.js'
 
@@ -110,7 +111,12 @@ function DeleteDialog({ event, onDeleted, onClose }) {
         <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] text-muted">
           <li>หน้ารับซองและ QR ของงานนี้จะใช้ไม่ได้อีก</li>
           {hasGifts && <li>สมุดซอง {event.giftCount} ซอง ชื่อ คำอวยพร และสลิปจะถูกลบถาวร</li>}
-          {event?.paid && event?.plan !== 'free' && <li>ค่าบริการที่จ่ายแล้วไม่คืน</li>}
+          {event?.paid && event?.plan !== 'free' && (
+            <li>
+              ค่าบริการขอคืนได้ถ้ายังไม่มีซองโอน{' '}
+              <a href={CONTACT.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-clay-deep underline underline-offset-2">ทักแชต LINE</a> ก่อนลบงาน
+            </li>
+          )}
           <li>ลบแล้วกู้คืนไม่ได้</li>
         </ul>
         {hasGifts && (
