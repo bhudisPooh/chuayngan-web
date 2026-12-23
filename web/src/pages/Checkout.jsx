@@ -10,6 +10,7 @@ import { api, errorText } from '../lib/api.js'
 import { useLoad } from '../lib/useLoad.js'
 import { promptpayPayload, maskPromptpay } from '../lib/promptpay.js'
 import { shrinkPhoto } from '../lib/image.js'
+import { CONTACT } from './Legal.jsx'
 
 // Card details are typed in Omise's own form, never in our page.
 const METHODS = [
@@ -62,6 +63,13 @@ function SlipPay({ slug, payment, amount, onPaid, onCancel }) {
           </div>
           <p className="mt-3 font-display font-semibold text-3xl text-maroon">{baht(amount)}</p>
           <p className="mt-1 text-sm text-muted">{to.accountName || 'ช่วยงาน'} · พร้อมเพย์ {maskPromptpay(to.promptpay)}</p>
+          {/* A brand name is not what the bank app shows, so only a person's name can be checked. */}
+          {to.accountName && !to.accountName.includes('ช่วยงาน') && (
+            <p className="mt-3 rounded-[10px] bg-sand px-3.5 py-3 text-left text-sm leading-relaxed">
+              ช่วยงานดำเนินการโดยบุคคลธรรมดา ชื่อผู้รับในแอปธนาคารต้องเป็น <b>{to.accountName}</b> (บางธนาคารย่อนามสกุล) ถ้าไม่ใช่ อย่าโอน แล้วทัก LINE{' '}
+              <a href={CONTACT.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">{CONTACT.id}</a>
+            </p>
+          )}
         </li>
         <li>
           <h2 className="text-center font-display text-xl font-semibold">2 · แนบสลิป</h2>

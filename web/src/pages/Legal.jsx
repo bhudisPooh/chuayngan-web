@@ -8,7 +8,9 @@ import { BOOK_KEEP_YEARS, SLIP_KEEP_DAYS } from '../lib/eventTypes.js'
 // and confirm the retention / refund numbers that are marked below.
 // Our LINE Official Account: hosts and guests reach us here, also to use their data rights.
 export const CONTACT = { id: '@261pdzti', url: 'https://line.me/R/ti/p/@261pdzti' }
-const UPDATED = '22 ธันวาคม 2569'
+// Who runs ช่วยงาน: one person, not a company. The legal pages carry the full name.
+const OPERATOR = 'ภูดิส พลานุสนธิ์'
+const UPDATED = '23 ธันวาคม 2569'
 
 function Page({ title, children }) {
   return (
@@ -22,6 +24,8 @@ function Page({ title, children }) {
         <h1 className="font-display text-[clamp(32px,5vw,44px)] font-semibold leading-tight">{title}</h1>
         <p className="!mt-2 text-sm text-muted">ปรับปรุงล่าสุด {UPDATED}</p>
         {children}
+        <h2>ผู้ให้บริการ</h2>
+        <p>ช่วยงานพัฒนาและดูแลโดย <b>{OPERATOR}</b> บุคคลธรรมดา ซึ่งเป็นผู้รับผิดชอบบริการและข้อมูลส่วนบุคคลในระบบนี้</p>
         <h2>ติดต่อเรา</h2>
         <div className="card mt-4 flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
           <Seal size={64} className="flex-none" />

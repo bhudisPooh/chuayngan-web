@@ -83,7 +83,7 @@ export async function fakeApi(page, data, { signedIn = true, payments = 'demo' }
       if (rest === '/checkout' && payments === 'slip') {
         const plan = PLANS.find((pl) => pl.id === body.plan) || planFor(e)
         state.pendingPlan = plan.id
-        return json(route, 201, { id: 'pay-1', kind: 'plan', plan: plan.id, amount: plan.price, status: 'pending', payTo: { promptpay: '0812345678', accountName: 'ช่วยงาน' } })
+        return json(route, 201, { id: 'pay-1', kind: 'plan', plan: plan.id, amount: plan.price, status: 'pending', payTo: { promptpay: '0812345678', accountName: 'นายตัวอย่าง ทดสอบ' } })
       }
       if (rest === '/payments/pay-1/slip') {
         if (!body.slip?.startsWith('data:image/')) return json(route, 400, { error: 'invalid' })
