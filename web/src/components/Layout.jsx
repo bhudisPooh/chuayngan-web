@@ -20,12 +20,12 @@ export default function Layout({ children }) {
   const out = async () => { await signOut(); nav('/') }
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="no-print border-b-[1.5px] border-line bg-cream">
+      <header className="no-print border-b-[1.5px] border-line bg-surface">
         <div className="mx-auto flex min-h-[64px] max-w-[1280px] items-center justify-between gap-3 px-[max(5vw,16px)] py-3 sm:min-h-[76px]">
           <Logo />
           <nav className="flex items-center gap-1">
             <NavLink to="/host" end className={navCls}>งานของฉัน</NavLink>
-            <NavLink to="/host/new" className="btn-dark min-h-[42px] whitespace-nowrap rounded-xl px-3 text-[15px] sm:px-4 sm:text-base">สร้างงาน</NavLink>
+            <NavLink to="/host/new" className="btn-primary min-h-[42px] whitespace-nowrap rounded-lg px-3 text-[15px] sm:px-4 sm:text-base">สร้างงาน</NavLink>
             {status === 'in' && (
               <button type="button" onClick={out}
                 className="hidden whitespace-nowrap rounded-[10px] px-3 py-2 text-[15px] font-semibold text-muted hover:bg-sand sm:block">

@@ -1,101 +1,152 @@
 import { Link } from 'react-router-dom'
-import Logo from '../components/Logo.jsx'
-import HeroEnvelope from '../components/HeroEnvelope.jsx'
+import Logo, { Wordmark } from '../components/Logo.jsx'
 import Pricing from '../components/Pricing.jsx'
-import { LegalLinks } from '../components/Layout.jsx'
-import { baht } from '../lib/format.js'
+import { GoldLattice, InviteFrame, Flower } from '../components/ThaiOrnament.jsx'
+import { BOOK_KEEP_YEARS, SLIP_KEEP_DAYS } from '../lib/eventTypes.js'
+import { CONTACT } from './Legal.jsx'
+// Pictures of the real app with example data; the QR codes lead to /e/demo.
+import dashboard from '../assets/landing/dashboard.webp'
+import guest from '../assets/landing/guest.webp'
+import signWedding from '../assets/landing/sign-wedding.webp'
+import signOrdination from '../assets/landing/sign-ordination.webp'
+import signFuneral from '../assets/landing/sign-funeral.webp'
 
-const STEPS = [
-  { title: 'สร้างงาน รับป้าย QR', body: 'กรอกชื่องาน วันที่ และพร้อมเพย์ของเจ้าภาพ ได้ป้ายตั้งโต๊ะพร้อมพิมพ์ เลือกธีมได้' },
-  { title: 'แขกสแกน ใส่ชื่อ โอน', body: 'ไม่ต้องลงแอป แขกใส่ชื่อ เลือกคำอวยพร แล้วโอนเข้าบัญชีเจ้าภาพโดยตรง' },
-  { title: 'สมุดซองจดให้เอง', body: 'ใครให้เท่าไร ยอดรวมเท่าไร เห็นทันที ซองกระดาษก็จดรวมไว้ที่เดียวกันได้' },
+const FACTS = [
+  ['เงินเข้าบัญชีเจ้าภาพโดยตรง', 'แขกโอนเข้าพร้อมเพย์ของเจ้าภาพ ช่วยงานไม่ถือเงินและไม่หักจากยอดซอง'],
+  ['แขกไม่ต้องลงแอป', 'สแกนป้าย ใส่ชื่อ เขียนอวยพร แล้วโอนผ่านแอปธนาคารที่ใช้อยู่'],
+  ['ทุกซองอยู่ในสมุดเล่มเดียว', 'ซองโอนบันทึกให้เอง ซองกระดาษจดเพิ่มได้ ส่งออก Excel ไว้ใส่คืนงานเขา'],
 ]
+const SIGNS = [
+  [signOrdination, 'งานบวช'],
+  [signWedding, 'งานแต่ง'],
+  [signFuneral, 'งานศพ'],
+]
+const FAQ = [
+  ['เงินของแขกผ่านช่วยงานไหม', 'ไม่ผ่าน แขกโอนเข้าพร้อมเพย์ของเจ้าภาพโดยตรง เราบันทึกเฉพาะชื่อ คำอวยพร ยอด และสลิปที่แขกแนบ'],
+  ['แขกมาเกินแพ็กจะเกิดอะไรขึ้น', 'แขกยังใส่ซองได้ตามปกติและยอดรวมยังครบ ส่วนชื่อที่เกินและการส่งออก Excel จะเปิดเมื่ออัปเกรด โดยจ่ายแค่ส่วนต่าง'],
+  ['เก็บข้อมูลแขกไว้นานแค่ไหน', `รูปสลิปเก็บ ${SLIP_KEEP_DAYS} วัน สมุดซองเก็บ ${BOOK_KEEP_YEARS} ปีหลังวันงาน แล้วลบอัตโนมัติ เจ้าภาพลบเองก่อนได้ทุกเมื่อ`],
+  ['ขอคืนค่าบริการได้ไหม', 'ขอคืนได้เต็มจำนวนถ้ายังไม่มีซองโอนเข้ามาในงานนั้น ทักแชต LINE ก่อนลบงาน'],
+]
+
+const wrap = 'mx-auto max-w-[1120px] px-[max(5vw,16px)]'
+const h2 = 'font-display text-[clamp(28px,3.4vw,42px)] font-semibold leading-snug [text-wrap:balance]'
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-cream">
-      <header className="border-b-2 border-ink">
-        <div className="mx-auto flex min-h-[64px] max-w-[1440px] items-center justify-between gap-4 px-[max(5vw,16px)] py-3 sm:min-h-[88px]">
+    <div className="min-h-screen bg-white text-ink">
+      <header className="sticky top-0 z-20 border-b border-line bg-white">
+        <div className={`${wrap} flex min-h-[68px] items-center justify-between gap-4`}>
           <Logo />
-          <nav className="flex items-center gap-x-7 font-semibold">
-            <a href="#how" className="hidden no-underline md:inline">วิธีใช้</a>
-            <a href="#pricing" className="hidden no-underline md:inline">ราคา</a>
-            <Link to="/login" className="hidden no-underline sm:inline">เข้าสู่ระบบ</Link>
-            <Link to="/host/new" className="inline-flex min-h-[44px] items-center border-2 border-ink px-4 no-underline hover:bg-sand sm:min-h-[46px] sm:px-5">สร้างงาน</Link>
+          <nav className="flex items-center gap-x-7 text-[16px] font-medium">
+            <a href="#signs" className="hidden no-underline hover:text-maroon md:inline">ป้ายหน้างาน</a>
+            <a href="#pricing" className="hidden no-underline hover:text-maroon md:inline">ราคา</a>
+            <a href="#faq" className="hidden no-underline hover:text-maroon md:inline">คำถามที่พบบ่อย</a>
+            <Link to="/login" className="inline-flex min-h-[42px] items-center rounded-lg border border-maroon/40 px-4 font-semibold text-maroon no-underline hover:bg-maroon-tint">เข้าสู่ระบบ</Link>
           </nav>
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)] items-center gap-12 px-[max(5vw,16px)] py-12 lg:grid-cols-12 lg:gap-6 lg:py-16">
-        <div className="flex flex-col gap-7 lg:col-span-6">
-          <h1 className="font-display text-[clamp(44px,7vw,92px)] font-normal leading-[1.12] tracking-[-1px]">
-            ใส่ซองได้<br /><span className="whitespace-nowrap"><span className="text-clay">ไม่</span>ต้องมีซอง</span>
-          </h1>
-          <p className="text-xl leading-relaxed sm:whitespace-nowrap lg:text-[clamp(15px,1.4vw,20px)]">แขกสแกน ใส่ชื่อ โอนเข้าบัญชีเจ้าภาพ ทุกซองถูกจดลงสมุดให้เอง</p>
-          <div className="flex flex-wrap items-center gap-6">
-            <Link to="/host/new?plan=free" className="inline-flex min-h-[60px] items-center bg-clay px-8 text-[19px] font-bold text-surface no-underline hover:bg-clay-dark">
-              สร้างหน้ารับซอง ฟรี
-            </Link>
-            <Link to="/e/demo-wedding" className="text-lg font-semibold underline underline-offset-[6px]">ดูหน้าที่แขกเห็น</Link>
-          </div>
-          <div className="flex flex-col gap-3 border-t border-line pt-6">
-          <div className="flex items-center gap-4 sm:gap-5">
-            {/* Rubber stamp: thumps down once on load. */}
-            <div className="cn-stamp flex-none">
-              <svg aria-hidden="true" viewBox="0 0 160 160" className="h-[92px] w-[92px] -rotate-[12deg] sm:h-[116px] sm:w-[116px]">
-                <defs>
-                  <path id="cn-stamp-arc" d="M80 80 m-50 0 a50 50 0 1 1 100 0" />
-                </defs>
-                <g>
-                  <circle cx="80" cy="80" r="74" fill="#F6E1DA" stroke="#C8684F" strokeWidth="6" />
-                  <circle cx="80" cy="80" r="63" fill="none" stroke="#C8684F" strokeWidth="1.8" strokeDasharray="2 4" />
-                  <text fontFamily="Anuphan, sans-serif" fontSize="18" fontWeight="700" letterSpacing="1" fill="#8E4A3A">
-                    <textPath href="#cn-stamp-arc" startOffset="50%" textAnchor="middle">ไม่หักจากยอดซอง</textPath>
-                  </text>
-                  <text x="80" y="102" textAnchor="middle" fontFamily="Chonburi, serif" fontSize="54" fill="#C8684F">0%</text>
-                  <path d="M38 118 H62 M98 118 H122" stroke="#C8684F" strokeWidth="2.5" strokeLinecap="round" />
-                  <circle cx="80" cy="118" r="3" fill="#C8684F" />
-                </g>
-              </svg>
+      <section>
+        <div className="relative overflow-hidden bg-maroon text-white">
+          <GoldLattice className="opacity-[.13]" />
+          <InviteFrame className="inset-3 !bottom-auto h-[calc(100%-24px)] sm:inset-5 sm:h-[calc(100%-40px)]" />
+          <div className={`${wrap} relative pb-[190px] pt-20 text-center sm:pb-[340px] sm:pt-24`}>
+            <Flower className="mx-auto h-9 w-9 text-gold" />
+            <h1 className="mt-5 font-display text-[clamp(38px,6vw,72px)] font-semibold leading-[1.35]">
+              ใส่ซองได้ <span className="whitespace-nowrap">ไม่ต้องมีซอง</span>
+            </h1>
+            <p className="mx-auto mt-4 max-w-[32em] [text-wrap:balance] px-3 text-lg leading-relaxed text-white/90 sm:text-xl">
+              แขกสแกนป้ายหน้างาน ใส่ชื่อ แล้วโอนเข้าบัญชีเจ้าภาพโดยตรง ทุกซองบันทึกลงสมุดให้เอง
+            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <Link to="/host/new?plan=free" className="inline-flex min-h-[56px] items-center rounded-lg bg-gold px-8 text-lg font-semibold text-maroon-deep no-underline hover:bg-gold-light">เริ่มสร้างงาน ฟรี</Link>
+              <a href="#pricing" className="inline-flex min-h-[56px] items-center rounded-lg border border-white/50 px-7 text-lg font-semibold no-underline hover:bg-white/10">ดูราคา</a>
             </div>
-            <div>
-              <div className="whitespace-nowrap font-display text-[clamp(21px,2.4vw,30px)] leading-tight text-clay-dark">ไม่หักจากยอดซอง</div>
-              <div className="mt-1 text-[15px] sm:text-[17px]">แขกใส่ <strong>{baht(1000)}</strong> เจ้าภาพได้ <strong>{baht(1000)}</strong> เต็ม</div>
-            </div>
-          </div>
-          <p className="text-muted sm:whitespace-nowrap lg:text-[clamp(13px,1.1vw,16px)]">เงินเข้าพร้อมเพย์ของเจ้าภาพโดยตรง จ่ายค่าบริการครั้งเดียวต่องาน</p>
           </div>
         </div>
-        <div className="lg:col-span-6 lg:col-start-7">
-          <HeroEnvelope />
+        <div className={`${wrap} relative -mt-[140px] sm:-mt-[290px]`}>
+          <div className="relative mx-auto max-w-[940px] pr-[9%]">
+            <img src={dashboard} width="2560" height="1720" alt="หน้าสมุดซองของเจ้าภาพ เห็นยอดรวม ชื่อแขก คำอวยพร และจำนวนเงิน"
+              className="h-auto w-full rounded-lg border border-line shadow-[0_24px_60px_rgba(58,10,19,.22)] sm:rounded-xl" />
+            <img src={guest} width="750" height="1504" alt="หน้าจอมือถือตอนแขกใส่ชื่อและคำอวยพร"
+              className="absolute -bottom-8 right-0 h-auto w-[25%] rounded-[14px] border-[4px] border-ink shadow-[0_18px_44px_rgba(58,10,19,.32)] sm:-bottom-12 sm:rounded-[26px] sm:border-[7px]" />
+          </div>
+          <p className="mt-12 text-center text-sm text-muted sm:mt-20">ภาพจากระบบจริง ชื่อและยอดเป็นตัวอย่าง</p>
         </div>
       </section>
 
-      <div className="border-y-2 border-ink">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[max(5vw,16px)] py-5 text-[15px]">
-          <div className="flex items-center gap-2.5"><span className="cn-dot h-2.5 w-2.5 rounded-full bg-clay" />ล่าสุด: ลุงชัย ใส่ซอง ฿500 ในงานบวชน้องโอ๊ต <span className="text-muted">(ตัวอย่าง)</span></div>
-          <div className="flex flex-wrap gap-x-7 gap-y-1 text-muted"><span>งานแต่ง</span><span>งานบวช</span><span>งานศพ</span><span>ขึ้นบ้านใหม่</span></div>
-        </div>
-      </div>
-
-      <section id="how" className="mx-auto max-w-[1280px] px-[max(5vw,16px)] py-20">
-        <h2 className="font-display text-[40px] font-normal">ใช้ง่าย 3 ขั้น</h2>
-        <ol className="mt-10 grid gap-6 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="card p-7">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sand font-display text-xl text-clay-deep">{i + 1}</span>
-              <h3 className="mt-5 text-xl font-bold">{s.title}</h3>
-              <p className="mt-2 text-muted">{s.body}</p>
-            </li>
+      <section className={`${wrap} pb-20 pt-14 sm:pb-28 sm:pt-16`}>
+        <dl className="grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
+          {FACTS.map(([t, d]) => (
+            <div key={t} className="md:px-9 md:first:pl-0 md:last:pr-0">
+              <dt className="text-xl font-semibold text-maroon">{t}</dt>
+              <dd className="mt-2 leading-relaxed text-muted">{d}</dd>
+            </div>
           ))}
-        </ol>
+        </dl>
+      </section>
+
+      <section id="signs" className="scroll-mt-20 border-y border-line bg-[#F8F5F5]">
+        <div className={`${wrap} grid items-center gap-12 py-20 sm:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]`}>
+          <div>
+            <h2 className={h2}>ป้ายที่ตั้งหน้างานได้อย่างสมเกียรติ</h2>
+            <p className="mt-4 text-lg leading-relaxed text-muted">
+              กรอกชื่องาน วันที่ และพร้อมเพย์ ระบบจัดป้ายให้เข้ากับงานแต่ง งานบวช งานศพ หรือขึ้นบ้านใหม่
+            </p>
+            <p className="mt-4 text-lg leading-relaxed text-muted">
+              พิมพ์เองได้ 5 ขนาด ตั้งแต่การ์ดวางโต๊ะแขกไปจนถึงป้าย A3 หน้าทางเข้า
+            </p>
+            <Link to="/host/new?plan=free" className="mt-7 inline-flex min-h-[52px] items-center rounded-lg bg-maroon px-7 text-lg font-semibold text-white no-underline hover:bg-maroon-dark">ลองทำป้าย ฟรี</Link>
+          </div>
+          <ul className="grid grid-cols-3 items-center gap-3 sm:gap-5">
+            {SIGNS.map(([src, label], i) => (
+              <li key={label} className={i === 1 ? '' : 'pt-0 sm:pt-10'}>
+                <img src={src} width="1120" height="1588" loading="lazy" alt={`ป้าย QR ${label}`} className="h-auto w-full rounded border border-line shadow-[0_12px_30px_rgba(58,10,19,.14)]" />
+                <p className="mt-3 text-center font-medium">{label}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <Pricing />
 
-      <footer className="border-t-2 border-ink py-8 text-center text-sm text-muted">
-        © {new Date().getFullYear()} ช่วยงาน · เงินทุกบาทโอนตรงเข้าบัญชีเจ้าภาพ
-        <LegalLinks className="mt-2" />
+      <section id="faq" className="scroll-mt-20 border-t border-line bg-[#F8F5F5]">
+        <div className={`${wrap} grid gap-10 py-20 sm:py-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]`}>
+          <div>
+            <h2 className={h2}>คำถามที่พบบ่อย</h2>
+            <p className="mt-3 text-lg text-muted">
+              ถามเพิ่มได้ที่ LINE <a href={CONTACT.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-maroon underline underline-offset-4">{CONTACT.id}</a>
+            </p>
+          </div>
+          <div className="divide-y divide-line border-y border-line">
+            {FAQ.map(([q, a], i) => (
+              <details key={q} open={i === 0} className="group">
+                <summary className="flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 flex-none text-maroon transition-transform group-open:rotate-180"><path d="M4 7.5l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </summary>
+                <p className="pb-6 pr-9 text-[17px] leading-relaxed text-muted">{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <footer className="relative overflow-hidden bg-maroon-dark text-white">
+        <div className={`${wrap} relative flex flex-wrap items-start justify-between gap-x-16 gap-y-8 py-14`}>
+          <div>
+            <Wordmark />
+            <p className="mt-4 text-white/75">ใส่ซองได้ ไม่ต้องมีซอง</p>
+          </div>
+          <nav aria-label="ท้ายหน้า" className="grid gap-x-14 gap-y-3 sm:grid-cols-2 [&_a]:text-white/85 [&_a]:no-underline hover:[&_a]:underline">
+            <a href="#pricing">ราคา</a>
+            <Link to="/privacy">นโยบายความเป็นส่วนตัว</Link>
+            <a href={CONTACT.url} target="_blank" rel="noopener noreferrer">ทักแชต LINE {CONTACT.id}</a>
+            <Link to="/terms">เงื่อนไขการใช้บริการ</Link>
+          </nav>
+        </div>
+        <p className="relative border-t border-white/15 py-5 text-center text-sm text-white/70">© {new Date().getFullYear()} ช่วยงาน</p>
       </footer>
     </div>
   )

@@ -25,6 +25,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      {/* The signs pictured on the landing page point here. */}
+      <Route path="/e/demo" element={<Navigate to="/" replace />} />
       <Route path="/e/:slug" element={<GuestPage />} />
       <Route path="/login" element={<Login />} />
       <Route path="/privacy" element={<Privacy />} />

@@ -1,38 +1,23 @@
 /** @type {import('tailwindcss').Config} */
-// Palette from the design canvas, style C (soft and warm).
+// An invitation card's maroon and gold on white, used by every page.
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       fontFamily: {
         sans: ['Anuphan', 'system-ui', 'sans-serif'],
-        display: ['Chonburi', 'serif'],
-        hand: ['Mali', 'cursive'],
+        display: ['Noto Serif Thai', 'serif'],
       },
       colors: {
-        cream: '#FAF6EF',
-        surface: '#FFFDF8',
-        sand: '#F1EADF',
-        line: '#E6DED2',
-        ink: '#3A332C',
-        muted: '#7A7067',
-        clay: {
-          light: '#D27860',
-          DEFAULT: '#C8684F',
-          dark: '#A9543F',
-          deep: '#8E4A3A',
-        },
-        gold: {
-          light: '#F3E3B8',
-          DEFAULT: '#D9B572',
-          seal: '#DDBB7A',
-          dark: '#B08A4A',
-        },
-        sage: {
-          soft: '#E4EEE7',
-          DEFAULT: '#6E9A7E',
-          dark: '#4E7A5E',
-        },
+        maroon: { light: '#8A2335', DEFAULT: '#6A1423', dark: '#4E0D19', deep: '#3A0A13', tint: '#FBF4F4' },
+        gold: { light: '#F0DDAE', DEFAULT: '#D8B66A', seal: '#DDBB7A', dark: '#8A6420' },
+        cream: '#FAF8F8',
+        surface: '#FFFFFF',
+        sand: '#F4EFF0',
+        line: '#E6DFE0',
+        ink: '#2A2024',
+        muted: '#6B5F63',
+        sage: { soft: '#E4EEE7', DEFAULT: '#4F8263', dark: '#3C6B4F' },
       },
     },
   },

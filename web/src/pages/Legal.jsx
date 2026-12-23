@@ -18,8 +18,8 @@ function Page({ title, children }) {
           ร่าง: ต้องให้ผู้รู้กฎหมายตรวจก่อนเปิดใช้จริง (เห็นเฉพาะตอนพัฒนา)
         </p>
       )}
-      <article className="mx-auto max-w-[720px] px-[max(5vw,16px)] py-12 leading-relaxed [&_h2]:mt-9 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-normal [&_li]:mt-1.5 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6">
-        <h1 className="font-display text-[clamp(32px,5vw,44px)] font-normal leading-tight">{title}</h1>
+      <article className="mx-auto max-w-[720px] px-[max(5vw,16px)] py-12 leading-relaxed [&_h2]:mt-9 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-semibold [&_li]:mt-1.5 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6">
+        <h1 className="font-display text-[clamp(32px,5vw,44px)] font-semibold leading-tight">{title}</h1>
         <p className="!mt-2 text-sm text-muted">ปรับปรุงล่าสุด {UPDATED}</p>
         {children}
         <h2>ติดต่อเรา</h2>

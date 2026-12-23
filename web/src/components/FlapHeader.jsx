@@ -13,7 +13,7 @@ export default function FlapHeader({ theme, height = 200, sealSize = 64, decor =
       </svg>
       {decor}
       <div className="relative">{children}</div>
-      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: tip - sealSize * 0.55, filter: 'drop-shadow(0 3px 0 rgba(58,51,44,.2))' }}>
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: tip - sealSize * 0.55, filter: 'drop-shadow(0 3px 0 rgba(42,32,36,.2))' }}>
         <Seal size={sealSize} />
       </div>
     </header>
@@ -36,8 +36,8 @@ export function TopDecor({ kind, count = 15 }) {
       <div aria-hidden="true" className="absolute inset-x-0 top-2 flex justify-between px-8">
         {Array.from({ length: 7 }, (_, i) => (
           <svg key={i} width="30" height="22" viewBox="0 0 30 22">
-            <path d="M15 20 C 9 16, 8 9, 15 2 C 22 9, 21 16, 15 20 Z" fill="#FFFDF8" opacity=".9" />
-            <path d="M15 20 C 8 19, 3 14, 2 8 C 8 9, 12 13, 15 20 Z M15 20 C 22 19, 27 14, 28 8 C 22 9, 18 13, 15 20 Z" fill="#FFFDF8" opacity=".6" />
+            <path d="M15 20 C 9 16, 8 9, 15 2 C 22 9, 21 16, 15 20 Z" fill="#FFFFFF" opacity=".9" />
+            <path d="M15 20 C 8 19, 3 14, 2 8 C 8 9, 12 13, 15 20 Z M15 20 C 22 19, 27 14, 28 8 C 22 9, 18 13, 15 20 Z" fill="#FFFFFF" opacity=".6" />
           </svg>
         ))}
       </div>
@@ -48,7 +48,7 @@ export function TopDecor({ kind, count = 15 }) {
     <div aria-hidden="true" className="absolute inset-x-0 top-0 flex h-10 justify-between px-5">
       {Array.from({ length: count }, (_, i) => (
         <span key={i} className="h-3.5 w-3.5 rounded-full border-[1.5px] border-ink/35"
-          style={{ marginTop: 4 + Math.round(16 * Math.sin((i / (count - 1)) * Math.PI)), background: i % 4 === 3 ? '#F3E3B8' : '#FFFDF8' }} />
+          style={{ marginTop: 4 + Math.round(16 * Math.sin((i / (count - 1)) * Math.PI)), background: i % 4 === 3 ? '#F3E3B8' : '#FFFFFF' }} />
       ))}
     </div>
   )

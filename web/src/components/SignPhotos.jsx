@@ -12,7 +12,7 @@ const SIZES = {
 const TILT = [-4, 3, -2.5, 4]
 
 function Tape() {
-  return <span aria-hidden="true" className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-[-3deg] bg-[#F3E3B8]/80 shadow-[0_1px_2px_rgba(58,51,44,.12)]" />
+  return <span aria-hidden="true" className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-[-3deg] bg-[#F3E3B8]/80 shadow-[0_1px_2px_rgba(42,32,36,.12)]" />
 }
 
 function Ribbon() {
@@ -41,21 +41,21 @@ export function SignPhotos({ photos, frame }) {
         )
         if (kind === 'round') {
           return (
-            <div key={p.id} className="rounded-full bg-[#DDBB7A] p-[5px] shadow-[0_8px_18px_rgba(58,51,44,.16)]" style={{ marginLeft: i ? -10 : 0, zIndex: 4 - i }}>
+            <div key={p.id} className="rounded-full bg-[#DDBB7A] p-[5px] shadow-[0_8px_18px_rgba(42,32,36,.16)]" style={{ marginLeft: i ? -10 : 0, zIndex: 4 - i }}>
               <div className="rounded-full bg-surface p-[3px]">{img}</div>
             </div>
           )
         }
         if (kind === 'memorial') {
           return (
-            <div key={p.id} className="relative border-2 border-[#5E6670] bg-white p-1.5 shadow-[0_8px_18px_rgba(58,51,44,.14)]">
+            <div key={p.id} className="relative border-2 border-[#5E6670] bg-white p-1.5 shadow-[0_8px_18px_rgba(42,32,36,.14)]">
               {img}
               <Ribbon />
             </div>
           )
         }
         return (
-          <div key={p.id} className="relative bg-white px-2 pb-[22px] pt-2 shadow-[0_8px_18px_rgba(58,51,44,.18)]"
+          <div key={p.id} className="relative bg-white px-2 pb-[22px] pt-2 shadow-[0_8px_18px_rgba(42,32,36,.18)]"
             style={{ transform: `rotate(${list.length === 1 ? -2 : TILT[i]}deg)`, marginLeft: i ? -8 : 0, zIndex: 4 - i }}>
             {img}
             <Tape />
@@ -106,11 +106,11 @@ function FocusThumb({ photo, onMove, onCommit, onRemove, index }) {
       <div ref={box} tabIndex={0} role="slider" aria-label={`จัดตำแหน่งรูปที่ ${index + 1} ลากหรือกดลูกศร`}
         aria-valuetext={`แนวนอน ${Math.round(pos.x)}% แนวตั้ง ${Math.round(pos.y)}%`}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
-        className="aspect-square cursor-grab touch-none overflow-hidden rounded-[12px] border-[1.5px] border-line bg-sand outline-none focus-visible:ring-2 focus-visible:ring-clay active:cursor-grabbing">
+        className="aspect-square cursor-grab touch-none overflow-hidden rounded-[12px] border-[1.5px] border-line bg-sand outline-none focus-visible:ring-2 focus-visible:ring-maroon active:cursor-grabbing">
         <img src={photo.src} alt="" draggable="false" className="h-full w-full select-none object-cover" style={{ objectPosition: `${pos.x}% ${pos.y}%` }} />
       </div>
       <button type="button" onClick={onRemove} aria-label={`ลบรูปที่ ${index + 1}`}
-        className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-line bg-surface text-muted shadow-sm hover:text-clay-dark">
+        className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-line bg-surface text-muted shadow-sm hover:text-maroon-dark">
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       </button>
     </li>
@@ -145,7 +145,7 @@ export function PhotoPanel({ photos, limit, maxForType, planName, isFuneral, slu
 
   return (
     <section className="no-print card w-full max-w-[340px] p-6">
-      <h2 className="font-display text-2xl font-normal">รูปบนป้าย</h2>
+      <h2 className="font-display text-2xl font-semibold">รูปบนป้าย</h2>
       <p className="hint mt-1">
         {limit === 0 ? `แพ็ก${planName}ยังใส่รูปบนป้ายไม่ได้` : isFuneral ? 'งานศพใส่รูปได้ 1 รูป จัดกรอบเรียบพร้อมโบว์ดำ' : `ใส่ได้ ${limit} รูป เราจัดกรอบให้ตามประเภทงาน`}
       </p>
@@ -165,8 +165,8 @@ export function PhotoPanel({ photos, limit, maxForType, planName, isFuneral, slu
       )}
 
       {room > 0 && (
-        <label className={`mt-4 flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[#D9BFA0] bg-cream font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay ${busy ? 'opacity-60' : 'hover:bg-sand'}`}>
-          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="#C8684F" strokeWidth="2.2" strokeLinecap="round" /></svg>
+        <label className={`mt-4 flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[#D9C9CC] bg-cream font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-maroon ${busy ? 'opacity-60' : 'hover:bg-sand'}`}>
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="#6A1423" strokeWidth="2.2" strokeLinecap="round" /></svg>
           {busy ? 'กำลังย่อรูป…' : photos.length ? `เพิ่มรูป (อีก ${room})` : 'เลือกรูปจากเครื่อง'}
           <input type="file" accept="image/*" multiple={room > 1} className="sr-only" disabled={busy} onChange={add} />
         </label>
@@ -175,7 +175,7 @@ export function PhotoPanel({ photos, limit, maxForType, planName, isFuneral, slu
       {maxForType > limit && (
         <p className="mt-3 rounded-[10px] bg-[#F8EED6] px-3 py-2 text-sm">
           {limit === 0 ? `อยากใส่รูปบนป้าย (ได้ถึง ${maxForType} รูป)` : `แพ็ก${planName}ใส่ได้ ${limit} รูป อยากใส่ถึง ${maxForType} รูป`}{' '}
-          <Link to={`/host/events/${slug}`} className="font-semibold text-clay-deep underline underline-offset-2">อัปเกรดที่สมุดซอง</Link>
+          <Link to={`/host/events/${slug}`} className="font-semibold text-maroon underline underline-offset-2">อัปเกรดที่สมุดซอง</Link>
         </p>
       )}
       <p className="mt-3 text-xs text-muted">รูปใช้เฉพาะป้ายของงานนี้ ลบออกได้ทุกเมื่อ</p>

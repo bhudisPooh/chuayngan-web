@@ -9,49 +9,30 @@
 }
 
 @layer components {
-  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-clay text-surface shadow-[0_6px_16px_rgba(200,104,79,.25)] hover:bg-clay-dark; }
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] px-5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-maroon text-surface hover:bg-maroon-dark; }
   .btn-dark { @apply btn bg-ink text-surface hover:bg-black; }
   .btn-ghost { @apply btn border-[1.5px] border-ink bg-transparent hover:bg-sand; }
-  .card { @apply rounded-[20px] border-[1.5px] border-line bg-surface; }
-  .input { @apply w-full min-h-[52px] rounded-[14px] border-2 border-line bg-surface px-4 text-lg outline-none focus:border-ink; }
+  .card { @apply rounded-[12px] border-[1.5px] border-line bg-surface; }
+  .input { @apply w-full min-h-[52px] rounded-[10px] border-2 border-line bg-surface px-4 text-lg outline-none focus:border-ink; }
   .label { @apply mb-1.5 block font-semibold; }
   .hint { @apply text-sm text-muted; }
 }
 
 /* Motion: every keyframe stops under reduced motion. */
-@keyframes cn-drop { from { transform: translateY(-28px); opacity: 0 } to { transform: none; opacity: 1 } }
-@keyframes cn-rise { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
-@keyframes cn-swing { 0%, 100% { transform: rotate(-4deg) } 50% { transform: rotate(5deg) } }
-@keyframes cn-blink { 0%, 100% { opacity: 1 } 50% { opacity: .25 } }
 @keyframes cn-up { from { transform: translateY(14px); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes cn-pop { 0% { transform: scale(.6); opacity: 0 } 70% { transform: scale(1.06); opacity: 1 } 100% { transform: scale(1) } }
 @keyframes cn-flash { from { background: #F3E3B8 } to { background: transparent } }
 
-.cn-row { animation: cn-drop .45s cubic-bezier(.2,.8,.2,1) both; }
-.cn-toast { animation: cn-rise 3.2s ease-in-out infinite; }
-.cn-garland { transform-origin: top center; animation: cn-swing 3s ease-in-out infinite; }
-.cn-dot { animation: cn-blink 1.4s ease-in-out infinite; }
 .cn-pane { animation: cn-up .4s cubic-bezier(.22,1,.36,1) both; }
 .cn-pop { animation: cn-pop .5s cubic-bezier(.22,1,.36,1) both; }
 @keyframes cn-spin { to { transform: rotate(360deg) } }
 .cn-spin { display: inline-flex; animation: cn-spin 2.4s linear infinite; }
-/* No delay and no fully transparent start: if a backgrounded tab never runs the
-   animation, the stamp must still be visible. */
-@keyframes cn-stamp { 0% { transform: scale(1.5) rotate(-8deg); opacity: .5 } 60% { transform: scale(.94) rotate(0); opacity: 1 } 80% { transform: scale(1.03) } 100% { transform: scale(1) } }
-.cn-stamp { animation: cn-stamp .55s cubic-bezier(.3,1.4,.5,1); }
 .cn-new > * { animation: cn-flash 1.6s ease-out; }
 
-.cn-lift { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
-.cn-env:hover .cn-lift { transform: translateY(-6px); }
-.cn-flap { transform-origin: top center; transition: transform .6s cubic-bezier(.4,0,.2,1), z-index 0s; }
-.cn-sheet { transition: transform .75s cubic-bezier(.22,1,.36,1); }
-.cn-seal { transition: opacity .25s, transform .35s; }
-.cn-deco { transition: opacity .35s ease, transform .35s ease; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cn-row, .cn-toast, .cn-garland, .cn-dot, .cn-pane, .cn-pop, .cn-stamp, .cn-new > *, .cn-spin { animation: none; }
-  .cn-lift, .cn-flap, .cn-sheet, .cn-seal, .cn-deco { transition: none; }
+  .cn-pane, .cn-pop, .cn-new > *, .cn-spin { animation: none; }
 }
 
 @media print {
