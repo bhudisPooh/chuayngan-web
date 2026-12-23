@@ -23,7 +23,7 @@ export function pageState({ loading, error, reload }, { bare = false } = {}) {
   if (error.status === 401) return <ToLogin />
   const body = (
     <div className="mx-auto max-w-md px-4 py-24 text-center">
-      <h1 className="font-display text-3xl font-normal">โหลดไม่สำเร็จ</h1>
+      <h1 className="font-display text-3xl font-semibold">โหลดไม่สำเร็จ</h1>
       <p className="mt-2 text-muted">{errorText(error)}</p>
       <button type="button" className="btn-primary mt-6" onClick={reload}>ลองใหม่</button>
     </div>

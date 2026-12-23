@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import Logo from '../components/Logo.jsx'
+import { GoldLattice, InviteFrame } from '../components/ThaiOrnament.jsx'
 import { LegalLinks } from '../components/Layout.jsx'
 import { Loading } from '../components/PageState.jsx'
 import { useSession } from '../lib/session.jsx'
@@ -56,18 +57,20 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-cream">
-      <header className="px-[max(5vw,16px)] py-4"><Logo /></header>
-      <main className="flex flex-1 items-center justify-center px-4 pb-16">
-        <div className="card w-full max-w-[420px] p-8 text-center">
-          <h1 className="font-display text-[34px] font-normal leading-tight">เข้าสู่ระบบเจ้าภาพ</h1>
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-line bg-surface px-[max(5vw,16px)] py-4"><Logo /></header>
+      <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-maroon px-7 py-16 sm:px-4">
+        <GoldLattice className="opacity-[.13]" />
+        <InviteFrame className="inset-3 sm:inset-5" />
+        <div className="relative w-full max-w-[420px] rounded-xl bg-surface p-7 text-center shadow-[0_24px_60px_rgba(58,10,19,.35)] sm:p-8">
+          <h1 className="font-display text-[34px] font-semibold leading-tight">เข้าสู่ระบบเจ้าภาพ</h1>
           <p className="mt-2 text-muted">ใช้บัญชี LINE ที่มีอยู่แล้ว ไม่ต้องสมัครหรือจำรหัสผ่าน</p>
           <button type="button" onClick={line} disabled={busy || !(opts.login.line || opts.login.dev)}
-            className="mt-7 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-[14px] bg-[#06C755] text-lg font-bold text-white hover:bg-[#05B34C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60">
+            className="mt-7 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-[10px] bg-[#06C755] text-lg font-bold text-white hover:bg-[#05B34C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60">
             <LineIcon /> เข้าสู่ระบบด้วย LINE
           </button>
           {demo && <p className="mt-2 text-xs text-muted">โหมดทดลอง: ยังไม่เชื่อม LINE จริง กดแล้วเข้าเป็นเจ้าภาพทดลอง</p>}
-          {!opts.login.line && !opts.login.dev && <p className="mt-2 text-xs text-clay-dark">ระบบเข้าสู่ระบบยังไม่พร้อม ลองใหม่ภายหลัง</p>}
+          {!opts.login.line && !opts.login.dev && <p className="mt-2 text-xs text-maroon-dark">ระบบเข้าสู่ระบบยังไม่พร้อม ลองใหม่ภายหลัง</p>}
           <ul className="mt-7 space-y-2 text-left text-[15px]">
             <li className="flex gap-2.5"><span aria-hidden="true" className="text-sage-dark">✓</span>เราเห็นแค่ชื่อและรูปโปรไฟล์ LINE ไม่เห็นแชตหรือเพื่อน</li>
             <li className="flex gap-2.5"><span aria-hidden="true" className="text-sage-dark">✓</span>แจ้งเตือนซองเข้าทาง LINE ได้ในอนาคต</li>
@@ -76,7 +79,7 @@ export default function Login() {
           <p className="mt-1 text-sm"><Link to="/" className="text-muted underline underline-offset-2">กลับหน้าแรก</Link></p>
         </div>
       </main>
-      <footer className="pb-6 text-sm"><LegalLinks /></footer>
+      <footer className="bg-surface py-6 text-sm"><LegalLinks /></footer>
     </div>
   )
 }

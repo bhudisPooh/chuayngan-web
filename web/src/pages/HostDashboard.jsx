@@ -171,19 +171,19 @@ export default function HostDashboard() {
         <section className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
           <div className="min-w-0 flex-[1_1_420px]">
             <p className="text-[15px] text-muted">{t.ribbon} · {thaiDate(event.date)}{event.venue ? ` · ${event.venue}` : ''}</p>
-            <h1 className="mt-1.5 font-display text-[clamp(32px,4vw,44px)] font-normal leading-tight">{event.title}</h1>
+            <h1 className="mt-1.5 font-display text-[clamp(32px,4vw,44px)] font-semibold leading-tight">{event.title}</h1>
             {/* Current plan, always visible, with a way up when there is one. */}
             <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-line bg-surface px-3 py-1 text-[14px]">
                 <span aria-hidden="true" className={`h-2 w-2 rounded-full ${quota.plan.price === 0 ? 'bg-muted' : 'bg-gold'}`} />
                 <span>แพ็ก<strong>{quota.plan.name}</strong></span>
                 <span className="text-muted">· {quota.quota === Infinity ? 'ไม่จำกัดแขก' : `เห็นชื่อ ${quota.quota.toLocaleString('th-TH')} ซองโอน`}</span>
-                {event.paid === false && <span className="font-semibold text-clay-dark">· ยังไม่ชำระ</span>}
+                {event.paid === false && <span className="font-semibold text-maroon-dark">· ยังไม่ชำระ</span>}
               </span>
               {event.paid !== false && quota.upgrades.length > 0 && (
                 <button type="button" onClick={() => setUpgradeOpen(true)}
                   aria-label="อัปเกรดแพ็กเกจ"
-                  className="min-h-[36px] rounded-full px-1 text-[14px] font-semibold text-clay-dark underline underline-offset-4 hover:text-ink">
+                  className="min-h-[36px] rounded-full px-1 text-[14px] font-semibold text-maroon-dark underline underline-offset-4 hover:text-ink">
                   อัปเกรด
                 </button>
               )}
@@ -199,7 +199,7 @@ export default function HostDashboard() {
         </section>
 
         {event.paid === false && (
-          <div role="status" className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[18px] border-[1.5px] border-clay bg-[#F6E1DA] px-5 py-4">
+          <div role="status" className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[12px] border-[1.5px] border-maroon bg-[#F7E4E7] px-5 py-4">
             <div className="min-w-0 flex-[1_1_320px]">
               <p className="font-bold">ยังไม่ได้ชำระค่าบริการ แขกจึงยังสแกนใส่ซองไม่ได้</p>
               <p className="text-[15px] text-muted">จ่ายครั้งเดียว {baht(planFor(event).price)} แล้วหน้ารับซองเปิดทันที เตรียมป้ายไว้ก่อนได้</p>
@@ -209,7 +209,7 @@ export default function HostDashboard() {
         )}
 
         {quota.near && (
-          <div role="status" className={`mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[18px] border-[1.5px] px-5 py-4 ${quota.over ? 'border-clay bg-[#F6E1DA]' : 'border-[#E5CF9E] bg-[#F8EED6]'}`}>
+          <div role="status" className={`mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[12px] border-[1.5px] px-5 py-4 ${quota.over ? 'border-maroon bg-[#F7E4E7]' : 'border-[#E5CF9E] bg-[#F8EED6]'}`}>
             <div className="min-w-0 flex-[1_1_320px]">
               <div className="font-semibold">
                 {quota.over
@@ -229,24 +229,24 @@ export default function HostDashboard() {
         )}
 
         <section className="mt-7 flex flex-wrap gap-6">
-          <div className="relative min-w-0 flex-[2_1_440px] overflow-hidden rounded-[20px] bg-clay px-7 py-6 text-surface">
+          <div className="relative min-w-0 flex-[2_1_440px] overflow-hidden rounded-[12px] bg-maroon px-7 py-6 text-surface">
             <svg aria-hidden="true" viewBox="0 0 300 160" width="300" height="160" className="absolute -right-5 -top-2.5 opacity-20">
-              <path d="M0 0 L150 110 L300 0" fill="none" stroke="#FFFDF8" strokeWidth="3" />
+              <path d="M0 0 L150 110 L300 0" fill="none" stroke="#FFFFFF" strokeWidth="3" />
               <path d="M20 4 L150 98 L280 4" fill="none" stroke="#F3E3B8" strokeWidth="2" strokeDasharray="1 7" strokeLinecap="round" />
             </svg>
             <div className="text-[15px] opacity-90">ยอดรวมในสมุดซอง</div>
-            <div className="font-display text-[clamp(40px,5vw,56px)] leading-tight">{baht(total)}</div>
+            <div className="font-display font-semibold text-[clamp(40px,5vw,56px)] leading-tight">{baht(total)}</div>
             <div className="mt-1.5 text-[15px] opacity-90">ยอดโอนเป็นยอดที่แขกกรอกเอง เทียบกับเงินเข้าบัญชีอีกครั้ง</div>
           </div>
           <div className="card min-w-0 flex-[1_1_220px] p-6">
             <div className="text-[15px] text-muted">จำนวนซอง</div>
-            <div className="font-display text-[40px] leading-snug">{gifts.length}</div>
+            <div className="font-display font-semibold text-[40px] leading-snug">{gifts.length}</div>
             <div className="text-sm text-muted">โอน {quota.used} · ซองกระดาษ {gifts.length - quota.used}</div>
             {quota.quota !== Infinity && (
               <div className="mt-3">
                 <div className="h-1.5 overflow-hidden rounded-full bg-sand" role="progressbar" aria-label="ซองโอนที่ใช้ในแพ็กเกจ"
                   aria-valuemin={0} aria-valuemax={quota.quota} aria-valuenow={Math.min(quota.used, quota.quota)}>
-                  <div className={`h-full rounded-full ${quota.over ? 'bg-clay-dark' : quota.near ? 'bg-gold' : 'bg-sage'}`}
+                  <div className={`h-full rounded-full ${quota.over ? 'bg-maroon-dark' : quota.near ? 'bg-gold' : 'bg-sage'}`}
                     style={{ width: `${Math.min(100, (quota.used / quota.quota) * 100)}%` }} />
                 </div>
                 <div className="mt-1.5 text-xs text-muted">แพ็ก{quota.plan.name} {quota.used}/{quota.quota} ซองโอน</div>
@@ -268,9 +268,9 @@ export default function HostDashboard() {
         </section>
 
         <div className="mt-6 flex flex-wrap items-start gap-6">
-          <section className="card min-w-0 flex-[999_1_640px] overflow-hidden shadow-[0_10px_28px_rgba(58,51,44,.05)]">
+          <section className="card min-w-0 flex-[999_1_640px] overflow-hidden shadow-[0_10px_28px_rgba(42,32,36,.05)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-line px-5 py-[18px] sm:px-6">
-              <h2 className="flex items-center gap-2.5 font-display text-2xl font-normal">
+              <h2 className="flex items-center gap-2.5 font-display text-2xl font-semibold">
                 สมุดซอง
                 <span className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold text-sage-dark" title="ซองใหม่ขึ้นเองโดยไม่ต้องรีเฟรช">
                   <span aria-hidden="true" className="cn-live h-2 w-2 rounded-full bg-sage-dark" />อัปเดตสด
@@ -283,13 +283,13 @@ export default function HostDashboard() {
                 <div role="group" aria-label="กรองช่องทาง" className="flex rounded-xl bg-sand p-[3px]">
                   {FILTERS.map(([k, label]) => (
                     <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k}
-                      className={`min-h-[36px] rounded-[9px] px-3.5 text-[15px] ${filter === k ? 'bg-surface font-bold shadow-[0_1px_3px_rgba(58,51,44,.15)]' : 'font-medium'}`}>{label}</button>
+                      className={`min-h-[36px] rounded-[9px] px-3.5 text-[15px] ${filter === k ? 'bg-surface font-bold shadow-[0_1px_3px_rgba(42,32,36,.15)]' : 'font-medium'}`}>{label}</button>
                   ))}
                 </div>
               </div>
             </div>
             {/* Phones: one card per envelope instead of a sideways-scrolling table. */}
-            {!wide && <ul className="divide-y divide-[#EFE8DD]">
+            {!wide && <ul className="divide-y divide-[#EFE9EA]">
               {visible.map((g) => {
                 const tag = TAGS[g.method] || TAGS.transfer
                 const locked = quota.locked.has(g.id)
@@ -298,13 +298,13 @@ export default function HostDashboard() {
                     <div className="min-w-0 flex-1">
                       {locked ? (
                         <button type="button" onClick={() => setUpgradeOpen(true)} aria-label="ชื่อถูกซ่อน อัปเกรดเพื่อดู" className="flex items-center gap-2 text-left">
-                          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="flex-none text-clay-dark"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" fill="currentColor" /><path d="M4.5 6V4.5a2.5 2.5 0 015 0V6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="flex-none text-maroon-dark"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" fill="currentColor" /><path d="M4.5 6V4.5a2.5 2.5 0 015 0V6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
                           <span className="select-none font-semibold blur-[5px]" aria-hidden="true">แขกผู้มีเกียรติ</span>
                         </button>
                       ) : (
                         <div className="truncate font-semibold">{g.name}</div>
                       )}
-                      {!locked && g.message && <div className="mt-0.5 font-hand text-[15px] text-[#6A5F55]">{g.message}</div>}
+                      {!locked && g.message && <div className="mt-0.5 font-display font-semibold text-[15px] text-[#6B5F63]">{g.message}</div>}
                       <div className="mt-1 flex items-center gap-2 text-[13px] text-muted">
                         <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-px text-[12px] font-semibold ${tag.cls}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${tag.dot}`} />{tag.label}
@@ -316,7 +316,7 @@ export default function HostDashboard() {
                     <div className="flex flex-none items-center gap-1">
                       <span className="font-bold tabular-nums">{baht(g.amount)}</span>
                       <button type="button" onClick={() => setPendingDel(locked ? { ...g, name: 'ซองที่ซ่อนไว้' } : g)} aria-label={locked ? 'ลบซองที่ซ่อนไว้' : `ลบ ${g.name}`}
-                        className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-clay-dark">
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-maroon-dark">
                         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                       </button>
                     </div>
@@ -341,11 +341,11 @@ export default function HostDashboard() {
                     // Locked rows never put the real name or wish in the page, only a blurred stand-in.
                     const locked = quota.locked.has(g.id)
                     return (
-                      <tr key={g.id} className={`group hover:bg-[#FBF7F1] ${g.id === newId ? 'cn-new' : ''}`}>
-                        <th scope="row" className="border-b border-[#EFE8DD] px-6 py-3.5 text-left font-normal">
+                      <tr key={g.id} className={`group hover:bg-[#FBF9F9] ${g.id === newId ? 'cn-new' : ''}`}>
+                        <th scope="row" className="border-b border-[#EFE9EA] px-6 py-3.5 text-left font-normal">
                           {locked ? (
                             <button type="button" onClick={() => setUpgradeOpen(true)} aria-label="ชื่อถูกซ่อน อัปเกรดเพื่อดู" className="flex items-center gap-2 text-left">
-                              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="flex-none text-clay-dark"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" fill="currentColor" /><path d="M4.5 6V4.5a2.5 2.5 0 015 0V6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="flex-none text-maroon-dark"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" fill="currentColor" /><path d="M4.5 6V4.5a2.5 2.5 0 015 0V6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
                               <span className="select-none font-semibold blur-[5px]" aria-hidden="true">แขกผู้มีเกียรติ</span>                            </button>
                           ) : (
                             <div className="font-semibold">{g.name}</div>
@@ -355,18 +355,18 @@ export default function HostDashboard() {
                             {g.hasSlip && <> · <a href={api.slipUrl(slug, g.id)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">ดูสลิป</a></>}
                           </div>
                         </th>
-                        <td className="border-b border-[#EFE8DD] px-3 py-3.5 font-hand text-[15px] text-[#6A5F55]">
+                        <td className="border-b border-[#EFE9EA] px-3 py-3.5 font-display font-semibold text-[15px] text-[#6B5F63]">
                           {locked ? <span className="select-none blur-[5px]" aria-hidden="true">ขอให้มีความสุขมาก ๆ</span> : (g.message || '-')}
                         </td>
-                        <td className="border-b border-[#EFE8DD] px-3 py-3.5">
+                        <td className="border-b border-[#EFE9EA] px-3 py-3.5">
                           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${tag.cls}`}>
                             <span className={`h-[7px] w-[7px] rounded-full ${tag.dot}`} />{tag.label}
                           </span>
                         </td>
-                        <td className="border-b border-[#EFE8DD] px-3 py-3.5 text-right font-bold tabular-nums">{baht(g.amount)}</td>
-                        <td className="border-b border-[#EFE8DD] px-3 py-3.5 text-right">
+                        <td className="border-b border-[#EFE9EA] px-3 py-3.5 text-right font-bold tabular-nums">{baht(g.amount)}</td>
+                        <td className="border-b border-[#EFE9EA] px-3 py-3.5 text-right">
                           <button type="button" onClick={() => setPendingDel(locked ? { ...g, name: 'ซองที่ซ่อนไว้' } : g)} aria-label={locked ? 'ลบซองที่ซ่อนไว้' : `ลบ ${g.name}`}
-                            className="rounded-lg p-1.5 text-muted opacity-60 hover:bg-sand hover:text-clay-dark group-hover:opacity-100">
+                            className="rounded-lg p-1.5 text-muted opacity-60 hover:bg-sand hover:text-maroon-dark group-hover:opacity-100">
                             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                           </button>
                         </td>
@@ -401,7 +401,7 @@ export default function HostDashboard() {
           <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">
             <form onSubmit={addCash} className="card flex flex-col gap-3 p-[22px]">
               <div>
-                <h2 className="font-display text-xl font-normal">จดซองกระดาษ</h2>
+                <h2 className="font-display text-xl font-semibold">จดซองกระดาษ</h2>
                 <p className="hint">แกะซองแล้วจดไว้ที่นี่ รวมยอดให้ในสมุดเดียวกัน</p>
               </div>
               <div>
@@ -417,10 +417,10 @@ export default function HostDashboard() {
               <button type="submit" className="btn-dark min-h-[46px] rounded-xl">บันทึกลงสมุดซอง</button>
             </form>
 
-            <div className="rounded-[20px] bg-sand p-[22px]">
-              <h2 className="font-display text-xl font-normal">ลิงก์สำหรับแขก</h2>
+            <div className="rounded-[12px] bg-sand p-[22px]">
+              <h2 className="font-display text-xl font-semibold">ลิงก์สำหรับแขก</h2>
               <div className="mt-2.5 flex items-center gap-3.5">
-                <div className="flex-none rounded-[10px] bg-white p-1.5"><QRCodeSVG value={guestUrl} size={72} fgColor="#3A332C" /></div>
+                <div className="flex-none rounded-[10px] bg-white p-1.5"><QRCodeSVG value={guestUrl} size={72} fgColor="#2A2024" /></div>
                 <a href={`/e/${slug}`} target="_blank" rel="noreferrer" className="min-w-0 break-all rounded-[10px] bg-surface px-3 py-2 text-sm">{guestUrl.replace(/^https?:\/\//, '')}</a>
               </div>
               <div className="mt-3.5 flex gap-2">

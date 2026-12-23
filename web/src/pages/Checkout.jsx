@@ -56,17 +56,17 @@ function SlipPay({ slug, payment, amount, onPaid, onCancel }) {
     <section className="card mt-6 p-6" aria-live="polite">
       <ol className="mx-auto grid max-w-[340px] gap-7">
         <li className="text-center">
-          <h2 className="font-display text-xl font-normal">1 · สแกนจ่าย</h2>
+          <h2 className="font-display text-xl font-semibold">1 · สแกนจ่าย</h2>
           <div className="mx-auto mt-3 w-fit rounded-xl border border-line bg-white p-3">
-            <QRCodeSVG value={promptpayPayload(to.promptpay, amount)} size={196} level="M" fgColor="#3A332C" aria-label={`QR พร้อมเพย์ ${baht(amount)}`} role="img" />
+            <QRCodeSVG value={promptpayPayload(to.promptpay, amount)} size={196} level="M" fgColor="#2A2024" aria-label={`QR พร้อมเพย์ ${baht(amount)}`} role="img" />
           </div>
-          <p className="mt-3 font-display text-3xl text-clay">{baht(amount)}</p>
+          <p className="mt-3 font-display font-semibold text-3xl text-maroon">{baht(amount)}</p>
           <p className="mt-1 text-sm text-muted">{to.accountName || 'ช่วยงาน'} · พร้อมเพย์ {maskPromptpay(to.promptpay)}</p>
         </li>
         <li>
-          <h2 className="text-center font-display text-xl font-normal">2 · แนบสลิป</h2>
+          <h2 className="text-center font-display text-xl font-semibold">2 · แนบสลิป</h2>
           {slip ? (
-            <div className="mt-3 flex items-center gap-3 rounded-[14px] border-[1.5px] border-line p-3">
+            <div className="mt-3 flex items-center gap-3 rounded-[10px] border-[1.5px] border-line p-3">
               <img src={slip.url} alt="สลิปที่แนบ" className="h-24 w-[72px] flex-none rounded-lg border border-line object-cover" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px]">{slip.name}</div>
@@ -76,13 +76,13 @@ function SlipPay({ slug, payment, amount, onPaid, onCancel }) {
               </div>
             </div>
           ) : (
-            <label className="mt-3 flex min-h-[132px] cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed border-line p-4 text-center hover:border-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay">
+            <label className="mt-3 flex min-h-[132px] cursor-pointer flex-col items-center justify-center rounded-[10px] border-2 border-dashed border-line p-4 text-center hover:border-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-maroon">
               <span className="font-semibold">เลือกรูปสลิป</span>
               <span className="mt-1 text-sm text-muted">ภาพหน้าจอจากแอปธนาคารก็ได้</span>
               <input type="file" accept="image/*" className="sr-only" onChange={pick} />
             </label>
           )}
-          {error && <p role="alert" className="mt-3 rounded-xl bg-clay/10 px-3 py-2 text-sm text-clay-dark">{error}</p>}
+          {error && <p role="alert" className="mt-3 rounded-xl bg-maroon/10 px-3 py-2 text-sm text-maroon-dark">{error}</p>}
           <button type="button" className="btn-primary mt-4 min-h-[52px] w-full" disabled={!slip || busy} onClick={send}>
             {busy ? 'กำลังตรวจกับธนาคาร…' : 'ตรวจสลิปและเปิดใช้งาน'}
           </button>
@@ -170,7 +170,7 @@ export default function Checkout() {
     return (
       <Layout>
         <div className="mx-auto max-w-xl px-[max(5vw,16px)] py-16 text-center">
-          <h1 className="font-display text-3xl font-normal">
+          <h1 className="font-display text-3xl font-semibold">
             {isUpgrade ? (event.paid ? `งานนี้ใช้แพ็ก${current.name}อยู่แล้ว` : 'ชำระค่าแพ็กก่อน แล้วค่อยอัปเกรด') : 'งานนี้ชำระค่าบริการแล้ว'}
           </h1>
           <Link to={isUpgrade && !event.paid ? `/host/events/${slug}/checkout` : `/host/events/${slug}`} className="btn-primary mt-6 no-underline">
@@ -206,7 +206,7 @@ export default function Checkout() {
     <Layout>
       <div className="mx-auto grid max-w-[960px] gap-6 px-[max(5vw,16px)] py-10 md:grid-cols-[1fr_340px]">
         <div>
-          <h1 className="font-display text-4xl font-normal">{isUpgrade ? 'อัปเกรดแพ็กเกจ' : 'ชำระค่าบริการ'}</h1>
+          <h1 className="font-display text-4xl font-semibold">{isUpgrade ? 'อัปเกรดแพ็กเกจ' : 'ชำระค่าบริการ'}</h1>
           <p className="mt-1 text-muted">
             {isUpgrade
               ? `จ่ายแค่ส่วนต่างจากแพ็ก${current.name} แล้วเห็นรายชื่อแขกครบทุกคน`
@@ -222,28 +222,28 @@ export default function Checkout() {
               onCancel={() => { setPending(null); setBusy(false) }} />
           ) : pending?.qr ? (
             <section className="card mt-6 p-6 text-center" aria-live="polite">
-              <h2 className="font-display text-xl font-normal">สแกนจ่ายด้วยพร้อมเพย์</h2>
+              <h2 className="font-display text-xl font-semibold">สแกนจ่ายด้วยพร้อมเพย์</h2>
               <img src={pending.qr} alt={`QR พร้อมเพย์ ${baht(amount)}`} className="mx-auto mt-4 h-[240px] w-[240px] rounded-xl border border-line bg-white p-2" />
-              <p className="mt-3 font-display text-3xl text-clay">{baht(amount)}</p>
+              <p className="mt-3 font-display font-semibold text-3xl text-maroon">{baht(amount)}</p>
               <p className="mt-2 text-sm text-muted">จ่ายแล้วหน้านี้จะไปต่อเอง ไม่ต้องกดอะไร</p>
               <button type="button" className="mt-4 text-sm text-muted underline underline-offset-2" onClick={() => { setPending(null); setBusy(false) }}>เปลี่ยนวิธีจ่าย</button>
             </section>
           ) : pending ? (
             <section className="card mt-6 p-6 text-center" aria-live="polite">
-              <h2 className="font-display text-xl font-normal">กำลังยืนยันการชำระเงิน…</h2>
+              <h2 className="font-display text-xl font-semibold">กำลังยืนยันการชำระเงิน…</h2>
               <p className="mt-2 text-sm text-muted">รอสักครู่ หน้านี้จะไปต่อเองเมื่อธนาคารยืนยัน</p>
             </section>
           ) : (
             <fieldset className="card mt-6 space-y-2.5 p-6">
               <legend className="sr-only">วิธีชำระเงิน</legend>
-              <h2 className="font-display text-xl font-normal">วิธีชำระเงิน</h2>
+              <h2 className="font-display text-xl font-semibold">วิธีชำระเงิน</h2>
               {methods.map((m) => {
                 const on = method === m.id
                 return (
-                  <label key={m.id} className={`flex cursor-pointer items-start gap-3 rounded-[14px] border-2 p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay ${on ? 'border-ink bg-surface' : 'border-line hover:border-muted'}`}>
+                  <label key={m.id} className={`flex cursor-pointer items-start gap-3 rounded-[10px] border-2 p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-maroon ${on ? 'border-ink bg-surface' : 'border-line hover:border-muted'}`}>
                     <input type="radio" name="method" value={m.id} checked={on} onChange={() => setMethod(m.id)} className="sr-only" />
-                    <span aria-hidden="true" className={`mt-1 flex h-5 w-5 flex-none items-center justify-center rounded-full border-2 ${on ? 'border-clay' : 'border-line'}`}>
-                      {on && <span className="h-2.5 w-2.5 rounded-full bg-clay" />}
+                    <span aria-hidden="true" className={`mt-1 flex h-5 w-5 flex-none items-center justify-center rounded-full border-2 ${on ? 'border-maroon' : 'border-line'}`}>
+                      {on && <span className="h-2.5 w-2.5 rounded-full bg-maroon" />}
                     </span>
                     <span>
                       <span className="block font-semibold">{m.name}</span>
@@ -260,7 +260,7 @@ export default function Checkout() {
         </div>
 
         <aside className="card h-fit p-6 md:sticky md:top-6">
-          <h2 className="font-display text-xl font-normal">สรุปคำสั่งซื้อ</h2>
+          <h2 className="font-display text-xl font-semibold">สรุปคำสั่งซื้อ</h2>
           <dl className="mt-4 space-y-2.5 text-[15px]">
             <div className="flex justify-between gap-4"><dt className="text-muted">งาน</dt><dd className="text-right font-semibold">{event.title}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">ประเภท</dt><dd>{t.short}</dd></div>
@@ -276,7 +276,7 @@ export default function Checkout() {
           </dl>
           <div className="mt-5 flex items-baseline justify-between border-t-[1.5px] border-line pt-4">
             <span className="font-semibold">{isUpgrade ? 'ส่วนต่าง' : 'รวม'}</span>
-            <span className="font-display text-[34px] leading-none">{baht(amount)}</span>
+            <span className="font-display font-semibold text-[34px] leading-none">{baht(amount)}</span>
           </div>
           <p className="mt-1 text-right text-xs text-muted">ไม่หักจากยอดซอง ไม่มีค่ารายเดือน</p>
           {pending?.payTo ? (

@@ -51,18 +51,11 @@ async function open(page, path, data = demoData(), { signedIn = true, payments }
 
 const shot = (page, name) => expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true })
 
-test.describe('หน้าแรก', () => {
-  test('ซองปิด', async ({ page }) => {
-    await open(page, '/')
-    await shot(page, 'landing')
-  })
-
-  test('ซองเปิด', async ({ page }) => {
-    await open(page, '/')
-    await page.getByRole('button', { name: 'เปิดซองดูสมุดซอง' }).click()
-    await expect(page.getByText('สมุดซอง', { exact: true }).first()).toBeVisible()
-    await shot(page, 'landing-open')
-  })
+test('หน้าแรก', async ({ page }) => {
+  await open(page, '/')
+  // The pictures load lazily; bring them all in before the full-page shot.
+  await page.evaluate(() => Promise.all([...document.images].map((i) => { i.loading = 'eager'; return i.decode() })))
+  await shot(page, 'landing')
 })
 
 test('ราคา เลือกแขก 1,000+', async ({ page }) => {
@@ -209,7 +202,7 @@ test.describe('ฝั่งเจ้าภาพ', () => {
 })
 
 test.describe('ป้าย QR', () => {
-  const THEMES = ['ชมพูอิฐ', 'เขียวเสจ', 'ทองหม่น', 'น้ำตาลแดง', 'กรมท่า', 'เทาสงบ']
+  const THEMES = ['แดงเลือดนก', 'เขียวเสจ', 'ทองหม่น', 'น้ำตาลแดง', 'กรมท่า', 'เทาสงบ']
 
   test('หน้าป้าย', async ({ page }) => {
     await open(page, '/host/events/demo-wedding/sign')

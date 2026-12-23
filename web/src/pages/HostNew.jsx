@@ -8,7 +8,7 @@ import { EVENT_TYPES, PLANS, isFree, themeFor } from '../lib/eventTypes.js'
 import { api, errorText } from '../lib/api.js'
 import { baht } from '../lib/format.js'
 
-const field = 'min-h-[52px] w-full rounded-[14px] border-[1.5px] border-line bg-cream px-4 text-[17px] outline-none transition-colors placeholder:text-[#B5ABA0] focus:border-ink focus:bg-surface'
+const field = 'min-h-[52px] w-full rounded-[10px] border-[1.5px] border-line bg-cream px-4 text-[17px] outline-none transition-colors placeholder:text-[#9A8D91] focus:border-ink focus:bg-surface'
 const today = () => new Date().toISOString().slice(0, 10)
 
 // Shows "0812345678" as "081-234-5678" and a 13-digit ID in its usual groups.
@@ -21,10 +21,10 @@ function ppPretty(d) {
 function MiniEnvelope({ color, on }) {
   return (
     <svg width="46" height="34" viewBox="0 0 46 34" aria-hidden="true" className="flex-none">
-      <rect x="1" y="1" width="44" height="32" rx="4" fill="#FFFDF8" stroke={on ? color : '#E6DED2'} strokeWidth="1.5" />
+      <rect x="1" y="1" width="44" height="32" rx="4" fill="#FFFFFF" stroke={on ? color : '#E6DFE0'} strokeWidth="1.5" />
       <path d="M2 3 23 19.5 44 3" fill="none" stroke={color} strokeWidth="1.5" />
       <path d="M5 1h36a4 4 0 0 1 3 1.4L23 19 2 2.4A4 4 0 0 1 5 1z" fill={color} />
-      <circle cx="23" cy="19" r="4.2" fill="#DDBB7A" stroke="#FFFDF8" strokeWidth="1.2" />
+      <circle cx="23" cy="19" r="4.2" fill="#DDBB7A" stroke="#FFFFFF" strokeWidth="1.2" />
     </svg>
   )
 }
@@ -36,13 +36,13 @@ function Step({ n, title, sub, done, children, as: Tag = 'section' }) {
       {Tag === 'fieldset' && <legend className="sr-only">{title}</legend>}
       <div className="mb-5 flex items-start gap-3.5">
         <span aria-hidden="true"
-          className={`mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-full text-[15px] font-bold transition-colors ${done ? 'bg-sage text-surface' : 'bg-sand text-clay-deep'}`}>
+          className={`mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-full text-[15px] font-bold transition-colors ${done ? 'bg-sage text-surface' : 'bg-sand text-maroon'}`}>
           {done ? (
             <svg width="15" height="15" viewBox="0 0 15 15"><path d="M3 7.8 6.2 11 12 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           ) : n}
         </span>
         <div className="min-w-0">
-          <h2 className="font-display text-[22px] font-normal leading-tight">{title}</h2>
+          <h2 className="font-display text-[22px] font-semibold leading-tight">{title}</h2>
           {sub && <p className="hint mt-1">{sub}</p>}
         </div>
       </div>
@@ -117,21 +117,21 @@ export default function HostNew() {
       <div className="relative overflow-x-clip">
         {/* Soft backdrop: a wide envelope flap behind the page title. */}
         <svg aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[260px] w-full" viewBox="0 0 1440 260" preserveAspectRatio="none">
-          <path d="M0 0h1440v70L720 250 0 70z" fill="#F1EADF" />
-          <path d="M0 70 720 250 1440 70" fill="none" stroke="#E6DED2" strokeWidth="1.5" />
+          <path d="M0 0h1440v70L720 250 0 70z" fill="#F4EFF0" />
+          <path d="M0 70 720 250 1440 70" fill="none" stroke="#E6DFE0" strokeWidth="1.5" />
         </svg>
 
         <form onSubmit={submit}
           className="relative mx-auto grid max-w-[1180px] gap-8 px-[max(5vw,16px)] pb-16 pt-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
           <div className="min-w-0 space-y-5">
             <header className="pb-3">
-              <p className="text-[15px] font-semibold tracking-wide text-clay-dark">สร้างงานใหม่ · ใช้เวลาไม่ถึง 2 นาที</p>
-              <h1 className="mt-1.5 font-display text-[clamp(32px,4.4vw,46px)] font-normal leading-[1.15]">เปิดหน้ารับซองของงานคุณ</h1>
+              <p className="text-[15px] font-semibold tracking-wide text-maroon-dark">สร้างงานใหม่ · ใช้เวลาไม่ถึง 2 นาที</p>
+              <h1 className="mt-1.5 font-display text-[clamp(32px,4.4vw,46px)] font-semibold leading-[1.15]">เปิดหน้ารับซองของงานคุณ</h1>
               <p className="mt-2 max-w-[520px] text-[17px] text-muted">กรอกครบแล้วได้ลิงก์และป้าย QR ทันที แขกโอนเข้าพร้อมเพย์ของคุณโดยตรง</p>
               <div className="mt-5 flex items-center gap-3">
                 <div className="flex flex-1 gap-1.5 sm:max-w-[320px]" aria-hidden="true">
                   {[0, 1, 2, 3].map((i) => (
-                    <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < doneCount ? 'bg-clay' : 'bg-line'}`} />
+                    <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < doneCount ? 'bg-maroon' : 'bg-line'}`} />
                   ))}
                 </div>
                 <span className="text-sm text-muted">กรอกแล้ว {doneCount}/4</span>
@@ -145,7 +145,7 @@ export default function HostNew() {
                   const color = themeFor({ type: k }).flap
                   return (
                     <label key={k}
-                      className={`flex cursor-pointer flex-col items-start gap-2 rounded-[16px] border-2 px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3.5 transition-[border-color,background-color,box-shadow] ${on ? 'bg-surface shadow-[0_8px_20px_rgba(58,51,44,.08)]' : 'border-line bg-cream hover:border-[#D6CBBB]'}`}
+                      className={`flex cursor-pointer flex-col items-start gap-2 rounded-[12px] border-2 px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3.5 transition-[border-color,background-color,box-shadow] ${on ? 'bg-surface shadow-[0_8px_20px_rgba(42,32,36,.08)]' : 'border-line bg-cream hover:border-[#CFC3C6]'}`}
                       style={on ? { borderColor: color } : undefined}>
                       <input type="radio" name="type" value={k} checked={on} onChange={set('type')} className="sr-only" />
                       <MiniEnvelope color={color} on={on} />
@@ -162,7 +162,7 @@ export default function HostNew() {
             <Step n={2} title="รายละเอียดงาน" sub="ชื่อบนป้ายใช้ชื่อสั้น ๆ ที่แขกจำได้" done={detailsDone}>
               <div className="space-y-4">
                 <div>
-                  <label className="label" htmlFor="n-title">ชื่องาน <span className="text-clay-dark">*</span></label>
+                  <label className="label" htmlFor="n-title">ชื่องาน <span className="text-maroon-dark">*</span></label>
                   <input id="n-title" className={field} placeholder="เช่น งานแต่ง ต้น & ฝน" value={form.title} onChange={set('title')} autoComplete="off" />
                 </div>
                 <div>
@@ -172,7 +172,7 @@ export default function HostNew() {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="label" htmlFor="n-date">วันที่ <span className="text-clay-dark">*</span></label>
+                    <label className="label" htmlFor="n-date">วันที่ <span className="text-maroon-dark">*</span></label>
                     <input id="n-date" type="date" className={field} value={form.date} onChange={set('date')} />
                   </div>
                   <div>
@@ -186,7 +186,7 @@ export default function HostNew() {
             <Step n={3} title="บัญชีรับเงิน" sub="แขกโอนเข้าพร้อมเพย์นี้โดยตรง ช่วยงานไม่ได้แตะเงินของคุณ" done={moneyDone}>
               <div className="space-y-4">
                 <div>
-                  <label className="label" htmlFor="n-pp">พร้อมเพย์ <span className="text-clay-dark">*</span></label>
+                  <label className="label" htmlFor="n-pp">พร้อมเพย์ <span className="text-maroon-dark">*</span></label>
                   <div className="relative">
                     <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 rounded-md bg-[#1D3E6E] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-white">PromptPay</span>
                     <input id="n-pp" className={`${field} pl-[104px] tabular-nums tracking-wide`} inputMode="numeric" autoComplete="off"
@@ -194,12 +194,12 @@ export default function HostNew() {
                       value={ppPretty(ppDigits)} onChange={(e) => setForm({ ...form, promptpay: e.target.value.replace(/[^0-9]/g, '').slice(0, 13) })}
                       aria-invalid={!!ppDigits && !ppValid} aria-describedby="n-pp-hint" />
                   </div>
-                  <p id="n-pp-hint" className={`mt-1.5 text-sm ${ppDigits && !ppValid ? 'text-clay-dark' : ppValid ? 'text-sage-dark' : 'text-muted'}`}>
+                  <p id="n-pp-hint" className={`mt-1.5 text-sm ${ppDigits && !ppValid ? 'text-maroon-dark' : ppValid ? 'text-sage-dark' : 'text-muted'}`}>
                     {ppDigits && !ppValid ? 'ต้องเป็นเบอร์ 10 หลัก หรือเลขบัตร 13 หลัก' : ppValid ? 'รูปแบบถูกต้อง' : 'เบอร์ 10 หลัก หรือเลขบัตร 13 หลักที่ผูกพร้อมเพย์ไว้'}
                   </p>
                 </div>
                 <div>
-                  <label className="label" htmlFor="n-acc">ชื่อบัญชี <span className="text-clay-dark">*</span></label>
+                  <label className="label" htmlFor="n-acc">ชื่อบัญชี <span className="text-maroon-dark">*</span></label>
                   <input id="n-acc" className={field} placeholder="ชื่อ-นามสกุล ตามบัญชีธนาคาร" value={form.accountName} onChange={set('accountName')} />
                   <p className="hint mt-1.5">แขกเห็นชื่อนี้ก่อนกดโอน เพื่อมั่นใจว่าเงินเข้าถูกคน</p>
                 </div>
@@ -212,18 +212,18 @@ export default function HostNew() {
                   const on = form.plan === p.id
                   return (
                     <label key={p.id}
-                      className={`relative flex cursor-pointer flex-col rounded-[16px] border-2 px-3.5 pb-3.5 pt-4 transition-[border-color,background-color,box-shadow] ${on ? 'border-clay bg-surface shadow-[0_8px_20px_rgba(200,104,79,.14)]' : 'border-line bg-cream hover:border-[#D6CBBB]'}`}>
+                      className={`relative flex cursor-pointer flex-col rounded-[12px] border-2 px-3.5 pb-3.5 pt-4 transition-[border-color,background-color,box-shadow] ${on ? 'border-maroon bg-surface shadow-[0_8px_20px_rgba(106,20,35,.14)]' : 'border-line bg-cream hover:border-[#CFC3C6]'}`}>
                       <input type="radio" name="plan" value={p.id} checked={on} onChange={set('plan')} className="sr-only" />
                       {p.id === 'standard' && (
-                        <span className="absolute -top-2.5 left-3 rounded-full bg-clay px-2 py-0.5 text-[11px] font-bold text-surface">แนะนำ</span>
+                        <span className="absolute -top-2.5 left-3 rounded-full bg-maroon px-2 py-0.5 text-[11px] font-bold text-surface">แนะนำ</span>
                       )}
                       <span className="flex items-center justify-between gap-2">
                         <span className={`text-[15px] ${on ? 'font-bold' : 'font-semibold'}`}>{p.name}</span>
-                        <span aria-hidden="true" className={`flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border-2 ${on ? 'border-clay' : 'border-line'}`}>
-                          {on && <span className="h-2 w-2 rounded-full bg-clay" />}
+                        <span aria-hidden="true" className={`flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border-2 ${on ? 'border-maroon' : 'border-line'}`}>
+                          {on && <span className="h-2 w-2 rounded-full bg-maroon" />}
                         </span>
                       </span>
-                      <span className="mt-1 font-display text-[26px] leading-tight">{isFree(p) ? 'ฟรี' : baht(p.price)}</span>
+                      <span className="mt-1 font-display font-semibold text-[26px] leading-tight">{isFree(p) ? 'ฟรี' : baht(p.price)}</span>
                       <span className="mt-0.5 text-[13px] leading-snug text-muted">{p.guests}</span>
                     </label>
                   )
@@ -242,7 +242,7 @@ export default function HostNew() {
           {/* Desktop: live sign preview and the summary stay in view while filling in. */}
           <aside className="hidden lg:block">
             <div className="sticky top-6 space-y-5">
-              <div className="rounded-[24px] bg-sand p-6">
+              <div className="rounded-[12px] bg-sand p-6">
                 <div className="mb-4 flex items-center justify-between">
                   <span className="text-sm font-semibold">ตัวอย่างป้ายของคุณ</span>
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-dark">
@@ -258,7 +258,7 @@ export default function HostNew() {
               <div className="card p-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-[15px] text-muted">แพ็ก{chosen.name}</span>
-                  <span className="font-display text-[28px] leading-none">{isFree(chosen) ? 'ฟรี' : baht(chosen.price)}</span>
+                  <span className="font-display font-semibold text-[28px] leading-none">{isFree(chosen) ? 'ฟรี' : baht(chosen.price)}</span>
                 </div>
                 <p className="hint mt-1.5">{summary}</p>
                 <button type="submit" className="btn-primary mt-4 min-h-[54px] w-full text-[17px]" disabled={!valid || busy}>{submitLabel}</button>

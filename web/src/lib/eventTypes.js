@@ -53,7 +53,7 @@ export const EVENT_TYPES = {
 
 // Sign themes the host can pick. `decor` picks the ornament along the top edge.
 export const SIGN_THEMES = [
-  { id: 'clay', name: 'ชมพูอิฐ', flap: '#C8684F', trim: '#D9B572', decor: 'jasmine' },
+  { id: 'clay', name: 'แดงเลือดนก', flap: '#6A1423', trim: '#D8B66A', decor: 'jasmine' },
   { id: 'sage', name: 'เขียวเสจ', flap: '#6E9A7E', trim: '#F3E3B8', decor: 'jasmine' },
   { id: 'saffron', name: 'ทองหม่น', flap: '#B8893E', trim: '#F3E3B8', decor: 'lotus' },
   { id: 'brick', name: 'น้ำตาลแดง', flap: '#8E4A3A', trim: '#D9B572', decor: 'dots' },

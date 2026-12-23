@@ -19,17 +19,17 @@ function SizePicker({ size, onPick }) {
   return (
     <fieldset className="card w-full p-6">
       <legend className="sr-only">ขนาดป้าย</legend>
-      <h2 className="font-display text-2xl font-normal">ขนาดป้าย</h2>
+      <h2 className="font-display text-2xl font-semibold">ขนาดป้าย</h2>
       <p className="hint mt-1">ทุกขนาดใช้ธีมและรูปเดียวกัน เราจัดวางให้พอดีกับกระดาษ</p>
       <div className="mt-4 space-y-2.5">
         {SIGN_SIZES.map((s) => {
           const on = s.id === size.id
           return (
-            <label key={s.id} className={`block cursor-pointer rounded-[14px] border-2 p-3.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay ${on ? 'border-ink bg-surface' : 'border-line hover:border-muted'}`}>
+            <label key={s.id} className={`block cursor-pointer rounded-[10px] border-2 p-3.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-maroon ${on ? 'border-ink bg-surface' : 'border-line hover:border-muted'}`}>
               <input type="radio" name="size" value={s.id} checked={on} onChange={() => onPick(s)} className="sr-only" />
               <span className="flex items-baseline justify-between gap-3">
                 <span className={on ? 'font-bold' : 'font-semibold'}>{s.name}</span>
-                <span className="flex-none rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-clay-deep">{s.paper}</span>
+                <span className="flex-none rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-maroon">{s.paper}</span>
               </span>
               <span className="mt-0.5 block text-xs text-muted">{s.dims}</span>
               <span className="mt-1.5 block text-sm leading-snug">{s.fit}</span>
@@ -96,16 +96,16 @@ export default function SignPage() {
             isFuneral={t.frame === 'memorial'} slug={slug} onChange={savePhotos} onPreview={setDraft} />
           <fieldset className="card w-full p-6">
             <legend className="sr-only">ธีมป้าย</legend>
-            <h1 className="font-display text-2xl font-normal">ธีมป้าย</h1>
+            <h1 className="font-display text-2xl font-semibold">ธีมป้าย</h1>
             <p className="hint mt-1">เลือกแล้วบันทึกให้ทันที หน้าแขกจะใช้สีเดียวกัน</p>
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               {SIGN_THEMES.map((s) => {
                 const on = s.id === theme.id
                 return (
-                  <label key={s.id} className={`cursor-pointer rounded-[14px] border-2 p-2.5 ${on ? 'border-ink bg-surface' : 'border-line hover:border-muted'}`}>
+                  <label key={s.id} className={`cursor-pointer rounded-[10px] border-2 p-2.5 ${on ? 'border-ink bg-surface' : 'border-line hover:border-muted'}`}>
                     <input type="radio" name="theme" value={s.id} checked={on} onChange={() => { pick(s.id); toast.success(`เปลี่ยนเป็นธีม${s.name}`) }} className="sr-only" />
                     <svg viewBox="0 0 120 64" className="block w-full rounded-lg" aria-hidden="true">
-                      <rect width="120" height="64" fill="#FAF6EF" />
+                      <rect width="120" height="64" fill="#FAF8F8" />
                       <path d="M0 0 H120 V24 L66 50 Q60 53 54 50 L0 24 Z" fill={s.flap} />
                       <path d="M8 23 L57 46 Q60 47.5 63 46 L112 23" fill="none" stroke={s.trim} strokeWidth="1.2" strokeDasharray="0.5 3" strokeLinecap="round" />
                       <circle cx="60" cy="50" r="7" fill="#DDBB7A" />
@@ -145,12 +145,12 @@ export default function SignPage() {
             <TentFace {...props} className="rotate-180" />
             <TentFace {...props} />
             {/* fold line, drawn on top so it adds no height */}
-            <div className="absolute inset-x-0 top-[148.5mm] border-t border-dashed border-[#B9AFA4]" />
+            <div className="absolute inset-x-0 top-[148.5mm] border-t border-dashed border-[#9A8D91]" />
           </div>
         ) : size.perSheet ? (
           <div className="grid h-[297mm] w-[210mm] grid-cols-2 grid-rows-2">
             {Array.from({ length: size.perSheet }, (_, i) => (
-              <div key={i} className="flex items-center justify-center outline outline-[0.3mm] outline-dashed outline-[#D6CCC0]">
+              <div key={i} className="flex items-center justify-center outline outline-[0.3mm] outline-dashed outline-[#CFC3C6]">
                 <SignSheet {...props} style={{ zoom: size.zoom }} />
               </div>
             ))}
