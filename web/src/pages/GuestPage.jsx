@@ -15,6 +15,35 @@ import { LegalLinks } from '../components/Layout.jsx'
 
 const AMOUNTS = [100, 300, 500, 1000, 2000, 5000]
 
+// /e/demo: anyone can walk through the guest flow. Nothing is sent, saved or payable.
+const DEMO = { slug: 'demo', type: 'wedding', title: 'งานแต่ง ต้น & ฝน', hosts: 'ต้น & ฝน', date: '2027-02-14', venue: 'งานตัวอย่าง', open: true }
+const DEMO_BOOK = [['น้องเมย์', 'สุขสันต์วันแต่งงาน', 500], ['ลุงสมชาย', '', 2000]]
+
+function DemoBook({ name, message, amount }) {
+  const rows = [[name.trim(), message.trim(), amount], ...DEMO_BOOK]
+  return (
+    <div className="mt-3 w-full text-left">
+      <h3 className="text-center text-lg font-semibold">เจ้าภาพเห็นแบบนี้ทันที</h3>
+      <div className="mt-3 rounded-[12px] border border-line bg-surface px-4">
+        <div className="flex items-baseline justify-between border-b border-line py-3">
+          <span className="font-semibold">สมุดซอง</span>
+          <span>รวม <strong className="text-maroon">{baht(rows.reduce((s, r) => s + r[2], 0))}</strong></span>
+        </div>
+        <ul className="divide-y divide-line">
+          {rows.map(([n, m, a], i) => (
+            <li key={i} className="flex items-start justify-between gap-3 py-3">
+              <span className="min-w-0 break-words"><strong>{n}</strong>{i === 0 && ' (คุณ)'}{m && <span className="block text-[15px] text-muted">{m}</span>}</span>
+              <strong className="flex-none">{baht(a)}</strong>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Link to="/host/new?plan=free" className="btn-primary mt-5 min-h-[60px] w-full text-xl no-underline">สร้างของงานคุณ ฟรี</Link>
+      <Link to="/" className="mt-2 flex min-h-[44px] items-center justify-center text-maroon underline underline-offset-4">ดูรายละเอียดและราคา</Link>
+    </div>
+  )
+}
+
 function Check({ size = 20, fill = '#6E9A7E' }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
@@ -32,9 +61,9 @@ function BackBtn({ onClick }) {
 }
 
 // Guest flow, mobile first and large type: 1 name+wish → 2 pay → 3 slip → done.
-export default function GuestPage() {
+export default function GuestPage({ demo = false }) {
   const { slug } = useParams()
-  const load = useLoad(() => api.publicEvent(slug), [slug])
+  const load = useLoad(() => (demo ? Promise.resolve(DEMO) : api.publicEvent(slug)), [slug, demo])
   const [step, setStep] = useState(1)
   const [name, setName] = useState('')
   const [message, setMessage] = useState('')
@@ -67,7 +96,7 @@ export default function GuestPage() {
     )
   }
   const amt = Number(amount) || 0
-  const payload = promptpayPayload(event.promptpay, amt)
+  const payload = demo ? null : promptpayPayload(event.promptpay, amt)
 
   async function onSlip(e) {
     const file = e.target.files?.[0]
@@ -89,6 +118,7 @@ export default function GuestPage() {
 
   async function submit() {
     if (sending) return
+    if (demo) return setStep(4)
     setSending(true)
     try {
       // TODO: verify the slip with a slip-check service instead of trusting the typed amount.
@@ -104,6 +134,7 @@ export default function GuestPage() {
   return (
     <div className="min-h-screen bg-cream text-[17px]">
       <div className="mx-auto max-w-[480px]">
+        {demo && <p className="bg-gold px-4 py-2 text-center text-[15px] font-semibold text-maroon-deep">หน้าทดลอง ไม่มีการโอนเงินและไม่เก็บข้อมูล</p>}
         <FlapHeader theme={theme} height={200}>
           <div className="px-6 pt-[22px] text-center text-surface">
             <div className="text-sm tracking-wide opacity-90">{t.ribbon} · {thaiDate(event.date)}</div>
@@ -178,10 +209,16 @@ export default function GuestPage() {
                 <div className="mt-2.5 text-[15px] text-muted">เข้าบัญชี <strong className="text-ink">{event.accountName}</strong><br />พร้อมเพย์ {maskPromptpay(event.promptpay)}</div>
               </div>
             )}
-            <p className="text-center font-display font-semibold text-base text-maroon">แคปหน้าจอ แล้วสแกนจากแอปธนาคารได้เลย</p>
+            {demo && amt > 0 && (
+              <div className="rounded-[12px] border-2 border-dashed border-line bg-surface px-5 py-7 text-center">
+                <div className="font-display text-[32px] font-semibold text-maroon">{baht(amt)}</div>
+                <p className="mt-2 text-muted">งานจริงจะมี QR พร้อมเพย์ของเจ้าภาพตรงนี้ พร้อมยอดที่แขกเลือก</p>
+              </div>
+            )}
+            <p className="text-center font-display font-semibold text-base text-maroon">{demo ? 'หน้าทดลอง ไม่ต้องโอนจริง' : <>แคปหน้าจอ แล้วสแกนจากแอปธนาคารได้เลย</>}</p>
             <div className="flex gap-2.5">
               <BackBtn onClick={() => setStep(1)} />
-              <button className="btn-primary min-h-[60px] flex-1 text-xl" disabled={amt <= 0} onClick={() => setStep(3)}>โอนแล้ว ถัดไป</button>
+              <button className="btn-primary min-h-[60px] flex-1 text-xl" disabled={amt <= 0} onClick={() => setStep(3)}>{demo ? 'ถัดไป' : 'โอนแล้ว ถัดไป'}</button>
             </div>
           </section>
         )}
@@ -192,7 +229,9 @@ export default function GuestPage() {
               <div className="font-semibold">แนบสลิปให้เจ้าภาพ</div>
               <div className="hint">เจ้าภาพเปิดดูได้จากสมุดซอง ไม่ต้องส่งในไลน์ซ้ำ</div>
             </div>
-            {!slip ? (
+            {demo ? (
+              <p className="rounded-[12px] border-2 border-dashed border-line bg-surface px-5 py-10 text-center text-muted">งานจริง แขกเลือกรูปสลิปจากมือถือตรงนี้<br />หน้าทดลองข้ามขั้นนี้ได้เลย</p>
+            ) : !slip ? (
               <label className="flex h-[280px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[12px] border-[2.5px] border-dashed border-[#D9C9CC] bg-surface">
                 <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#F4EFF0" /><path d="M32 42V22M23 30l9-9 9 9" fill="none" stroke="#6A1423" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 <span className="text-[19px] font-semibold">แตะเพื่อเลือกรูปสลิป</span>
@@ -213,7 +252,7 @@ export default function GuestPage() {
             )}
             <div className="flex gap-2.5">
               <BackBtn onClick={() => setStep(2)} />
-              <button className="btn-primary min-h-[60px] flex-1 text-xl disabled:bg-[#D9CFD1] disabled:opacity-100 disabled:shadow-none" disabled={!slip || sending} onClick={submit}>{sending ? 'กำลังส่ง…' : 'ส่งซอง'}</button>
+              <button className="btn-primary min-h-[60px] flex-1 text-xl disabled:bg-[#D9CFD1] disabled:opacity-100 disabled:shadow-none" disabled={(!slip && !demo) || sending} onClick={submit}>{sending ? 'กำลังส่ง…' : 'ส่งซอง'}</button>
             </div>
           </section>
         )}
@@ -233,7 +272,15 @@ export default function GuestPage() {
             {message && (
               <div className="w-full -rotate-1 rounded-[10px] border-[1.5px] border-line bg-surface px-4 py-3.5 font-display font-semibold text-maroon">“{message}”</div>
             )}
-            <p className="hint text-[15px]">เจ้าภาพได้รับชื่อ{message ? 'และข้อความ' : ''}ของคุณแล้ว</p>
+            {demo ? <DemoBook name={name} message={message} amount={amt} /> : (
+              <>
+                <p className="hint text-[15px]">เจ้าภาพได้รับชื่อ{message ? 'และข้อความ' : ''}ของคุณแล้ว</p>
+                {/* Never advertise to mourners. */}
+                {event.type !== 'funeral' && (
+                  <p className="mt-2 text-[15px]">กำลังจะมีงานเหมือนกัน? <Link to="/" className="font-semibold text-maroon underline underline-offset-4">ทำหน้ารับซองของคุณ ฟรี</Link></p>
+                )}
+              </>
+            )}
           </section>
         )}
 

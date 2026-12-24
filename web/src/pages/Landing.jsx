@@ -61,8 +61,9 @@ export default function Landing() {
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <Link to="/host/new?plan=free" className="inline-flex min-h-[56px] items-center rounded-lg bg-gold px-8 text-lg font-semibold text-maroon-deep no-underline hover:bg-gold-light">เริ่มสร้างงาน ฟรี</Link>
-              <a href="#pricing" className="inline-flex min-h-[56px] items-center rounded-lg border border-white/50 px-7 text-lg font-semibold no-underline hover:bg-white/10">ดูราคา</a>
+              <Link to="/e/demo" className="inline-flex min-h-[56px] items-center rounded-lg border border-white/50 px-7 text-lg font-semibold text-white no-underline hover:bg-white/10">ลองใส่ซองดูก่อน</Link>
             </div>
+            <p className="mt-4 text-white/80">ลองได้ทันที ไม่ต้องล็อกอิน ไม่ต้องโอนจริง</p>
           </div>
         </div>
         <div className={`${wrap} relative -mt-[140px] sm:-mt-[290px]`}>

@@ -247,6 +247,27 @@ test.describe('ป้าย QR', () => {
   }
 })
 
+test('หน้าทดลอง ไม่ต้องล็อกอินและไม่ส่งข้อมูล', async ({ page }) => {
+  const sent = []
+  page.on('request', (r) => { if (r.method() === 'POST') sent.push(r.url()) })
+  await open(page, '/', demoData(), { signedIn: false })
+  await page.getByRole('link', { name: 'ลองใส่ซองดูก่อน' }).click()
+  await expect(page).toHaveURL(/\/e\/demo$/)
+  await page.getByLabel('ชื่อของคุณ').fill('ป้าแดง')
+  await page.getByRole('button', { name: 'ขอให้รักกันนาน ๆ' }).click()
+  await page.getByRole('button', { name: 'ถัดไป ใส่ซอง' }).click()
+  await page.getByRole('button', { name: '1,000', exact: true }).click()
+  await expect(page.getByText('สแกนจ่ายด้วยพร้อมเพย์')).toHaveCount(0)
+  await shot(page, 'demo-2-pay')
+  await page.getByRole('button', { name: 'ถัดไป', exact: true }).click()
+  await page.getByRole('button', { name: 'ส่งซอง' }).click()
+  await expect(page.getByText('฿3,500')).toBeVisible()
+  await shot(page, 'demo-4-book')
+  expect(sent).toEqual([])
+  await page.getByRole('link', { name: 'สร้างของงานคุณ ฟรี' }).click()
+  await expect(page).toHaveURL(/\/login\?next=/)
+})
+
 test('ไม่พบหน้า', async ({ page }) => {
   await open(page, '/e/no-such-event')
   await shot(page, 'not-found')
